@@ -49,7 +49,9 @@ window.Senbatsu.Portraits = (function () {
             ? `<circle cx="38" cy="17" r="2.8" fill="#f472b6"/>`
             : s.acc === 'mic'
               ? `<path d="M42 29 Q42 36 33 36" fill="none" stroke="#cbd5e1" stroke-width="1.6"/><circle cx="33" cy="36" r="2" fill="#ef4444"/>`
-              : '';
+              : s.acc === 'band'
+                ? `<rect x="17" y="16.5" width="26" height="3" rx="1.2" fill="${s.collar}" stroke="#fbbf24" stroke-width="0.6"/>`
+                : '';
 
     return `
       <svg class="portrait-svg" width="${size}" height="${size}" viewBox="0 0 60 60" aria-hidden="true">

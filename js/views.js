@@ -63,6 +63,10 @@ window.Senbatsu.Views = (function () {
 
     if (!state.truth.wings.right.locConnected) score -= 5;
     if (!state.truth.wings.left.locConnected) score -= 5;
+    if (state.truth.whiteWings) {
+      if (state.truth.whiteWings.north && !state.truth.whiteWings.north.locConnected) score += 5;
+      if (state.truth.whiteWings.south && !state.truth.whiteWings.south.locConnected) score += 5;
+    }
 
     // 徳（70基準）による補正（独断専行リスクが評価値へ適度に響くよう 0.22 に引き締め）
     score += ((state.virtue || 70) - 70) * 0.22;
@@ -94,7 +98,18 @@ window.Senbatsu.Views = (function () {
       };
     }
 
+    if (state.truth.forwardDepots && !state.playerMap.knownForwardDepots) {
+      state.playerMap.knownForwardDepots = cloneSimple(state.truth.forwardDepots);
+    }
+
     if (hq && hq.strength > 0) {
+      if (state.truth.forwardDepots) {
+        for (const fHex of Object.keys(state.truth.forwardDepots)) {
+          if (Combat.canUnitSpot(hq, fHex, weather, isDusk)) {
+            state.playerMap.knownForwardDepots[fHex] = state.truth.forwardDepots[fHex];
+          }
+        }
+      }
       for (const u of state.truth.redUnits) {
         if (u.id === 'RED_HQ') continue;
         if (Combat.canUnitSpot(hq, u.hex, weather, isDusk)) {
@@ -220,6 +235,17 @@ window.Senbatsu.Views = (function () {
       )
       .map((c) => ({ id: c.id, side: c.side, label: c.label, hex: c.hex, status: c.status }));
 
+    if (state.truth.forwardDepots) {
+      if (!state.frontline.knownForwardDepots) {
+        state.frontline.knownForwardDepots = cloneSimple(state.truth.forwardDepots);
+      }
+      for (const fHex of Object.keys(state.truth.forwardDepots)) {
+        if (aliveMy.some((u) => Combat.canUnitSpot(u, fHex, weather, isDusk))) {
+          state.frontline.knownForwardDepots[fHex] = state.truth.forwardDepots[fHex];
+        }
+      }
+    }
+
     const prevActive = state.truth.wings[wingId].activeOrder;
     if (state.frontline.receivedOrder && state.frontline.receivedOrder.parsed) {
       state.truth.wings[wingId].activeOrder = state.frontline.receivedOrder.parsed;
@@ -231,14 +257,15 @@ window.Senbatsu.Views = (function () {
     for (const m of dec.moves) recMap[m.unitId] = m.toHex;
     state.frontline.recommendedMoves = recMap;
 
+    const kh = (Data.ACTIVE_MAP && Data.ACTIVE_MAP.keyHexes) || { northBridge: 'E2', southBridge: 'E4' };
     const ord = state.frontline.receivedOrder && state.frontline.receivedOrder.parsed;
-    state.frontline.orderTargetHex = (ord && ord.targetHex) || (wingId === 'right' ? 'E4' : 'E2');
+    state.frontline.orderTargetHex = (ord && ord.targetHex) || (wingId === 'right' ? kh.southBridge : kh.northBridge);
 
-    // 前線視点の連絡途絶認知（未着アラート発生時のみ「途絶」と認知しリアルタイム透視を防ぐ）
+    // 前線視点の連絡途絶認知（未着アラート認知済み・独断許可のみを反映し、真のLoC即時レーダー化を完全防止）
     const missed = Boolean(state.playerMap.wingEst[wingId] && state.playerMap.wingEst[wingId].missedAlert);
     state.frontline.locCut = missed;
     const freeHandAllowed = Boolean(ord && ord.freeHand);
-    state.frontline.penaltyExempt = missed || !state.truth.wings[wingId].locConnected || freeHandAllowed;
+    state.frontline.penaltyExempt = missed || freeHandAllowed;
   }
 
   // 指定ヘックスが「本営命令の裁量範囲内（青枠＝命令遵守）」か「命令逸脱（オレンジ枠＝独断専行）」かを判定

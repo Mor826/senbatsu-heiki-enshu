@@ -4,17 +4,38 @@ window.Senbatsu = window.Senbatsu || {};
 window.Senbatsu.Arbiter = (function () {
   const { Combat, Data, Hex } = window.Senbatsu;
 
-  const PLACE_KEYWORDS = [
-    { re: /(北の?石?橋|北橋)/, hex: 'E2' },
-    { re: /(南の?木?橋|南橋)/, hex: 'E4' },
-    { re: /(浅瀬|中央湿地|渡渉)/, hex: 'E3' },
-    { re: /(西高台)/, hex: 'D1' },
-    { re: /(東高台|敵高台)/, hex: 'F1' },
-    { re: /(敵輜重|白軍輜重|敵本陣|敵拠点)/, hex: 'I3' },
-    { re: /(自軍輜重|紅軍輜重|本陣|本営|拠点)/, hex: 'A3' },
-    { re: /(南東林|敵南林)/, hex: 'G5' },
-    { re: /(南西林)/, hex: 'C5' }
-  ];
+  // アクティブマップから動的に地名辞書を構築して解決（4マップ完全対応）
+  function resolvePlaceKeyword(raw) {
+    const mapDef = Data.ACTIVE_MAP || {};
+    const kh = mapDef.keyHexes || { northHill: 'D1', northBridge: 'E2', center: 'E3', southBridge: 'E4', eastHill: 'F1' };
+
+    // 1. 具体的なヘックス地名（label / shortLabel）の一致を最優先（笹尾山・松尾山・田楽狭間・台場跡など）
+    const cells = Object.values(Data.HEX_MAP || {}).filter((c) => !c.impassable);
+    cells.sort((a, b) => (b.label || '').length - (a.label || '').length);
+    for (const c of cells) {
+      if (c.label && c.label.length >= 2 && raw.includes(c.label)) return c.id;
+      if (c.shortLabel && c.shortLabel.length >= 2 && raw.includes(c.shortLabel)) return c.id;
+    }
+
+    // 2. 汎用戦術呼称をアクティブマップの要衝座標へ動的解決
+    const dynamicRules = [
+      { re: /(敵前進|白前進|敵中継)/, hex: Data.WHITE_FORWARD_DEPOT || kh.eastHill },
+      { re: /(自軍前進|紅前進|前進兵站|味方中継)/, hex: Data.RED_FORWARD_DEPOT || kh.center },
+      { re: /(敵輜重|白軍輜重|敵本陣|敵拠点)/, hex: Data.WHITE_DEPOT_HEX || 'I3' },
+      { re: /(自軍輜重|紅軍輜重|本陣|本営|拠点)/, hex: Data.RED_DEPOT_HEX || 'A3' },
+      { re: /(北の?石?橋|北橋|北街道|北ルート|北の?干潟)/, hex: kh.northBridge },
+      { re: /(南の?木?橋|南橋|南街道|南ルート|南の?峠)/, hex: kh.southBridge },
+      { re: /(西高台|北高台|台場|左高台)/, hex: kh.northHill },
+      { re: /(東高台|敵高台|右高台)/, hex: kh.eastHill },
+      { re: /(浅瀬|中央湿地|渡渉|中央)/, hex: kh.center }
+    ];
+    for (const rule of dynamicRules) {
+      if (rule.re.test(raw) && rule.hex && Data.HEX_MAP[rule.hex] && !Data.HEX_MAP[rule.hex].impassable) {
+        return rule.hex;
+      }
+    }
+    return null;
+  }
 
   // 40文字早馬電文を構造化命令へ解析
   function parseTelegram(text, wing) {
@@ -23,15 +44,10 @@ window.Senbatsu.Arbiter = (function () {
 
     let targetHex = null;
     const coordMatch = raw.toUpperCase().match(/\b([A-L][1-8])\b/);
-    if (coordMatch && Data.HEX_MAP[coordMatch[1]]) {
+    if (coordMatch && Data.HEX_MAP[coordMatch[1]] && !Data.HEX_MAP[coordMatch[1]].impassable) {
       targetHex = coordMatch[1];
     } else {
-      for (const kw of PLACE_KEYWORDS) {
-        if (kw.re.test(raw)) {
-          targetHex = kw.hex;
-          break;
-        }
-      }
+      targetHex = resolvePlaceKeyword(raw);
     }
 
     let posture = 'hold';
@@ -60,7 +76,7 @@ window.Senbatsu.Arbiter = (function () {
     const preferDefense = Boolean(opts && opts.preferDefense);
     const keepRange = Boolean(opts && opts.keepRange);
     const reservedHexes = (opts && opts.reservedHexes) || new Set();
-    const enemyUnits = unit.side === 'red' ? state.truth.whiteUnits : state.truth.redUnits;
+    const enemyUnits = (opts && opts.knownEnemies) || (unit.side === 'red' ? state.truth.whiteUnits : state.truth.redUnits);
     const allyUnits = unit.side === 'red' ? state.truth.redUnits : state.truth.whiteUnits;
 
     let bestHex = unit.hex;
@@ -178,7 +194,8 @@ window.Senbatsu.Arbiter = (function () {
     const moves = [];
     const reservedHexes = new Set();
     for (const u of units) {
-      const reachable = Hex.getReachableHexes(u, Data.HEX_MAP, whiteAlive, redAlive, { weather });
+      // 視認済みの敵のみを用いて経路探索＆移動先選定（未視認敵の覗き見を完全防止）
+      const reachable = Hex.getReachableHexes(u, Data.HEX_MAP, visibleEnemies, redAlive, { weather });
       let goal = effectiveGoal;
       let preferDefense = effectivePosture === 'defend';
       let keepRange = u.unitType === 'artillery';
@@ -190,7 +207,7 @@ window.Senbatsu.Arbiter = (function () {
         goal = hqUnit && hqUnit.strength > 0 ? hqUnit.hex : Data.RED_DEPOT_HEX;
         preferDefense = true;
       } else if (effectivePosture === 'rescue') {
-        const threat = Combat.findNearestEnemy(Data.RED_DEPOT_HEX, visibleEnemies.length ? visibleEnemies : whiteAlive);
+        const threat = Combat.findNearestEnemy(Data.RED_DEPOT_HEX, visibleEnemies);
         goal = threat && Hex.distance(threat.hex, Data.RED_DEPOT_HEX) <= 4 ? threat.hex : (hqUnit ? hqUnit.hex : mapDef.defaultDeploy.red.hq);
       } else if (effectivePosture === 'raid') {
         if (u.unitType === 'cavalry') {
@@ -226,7 +243,7 @@ window.Senbatsu.Arbiter = (function () {
         }
       }
 
-      const nextHex = pickBestMoveTowards(u, goal, reachable, state, { preferDefense, keepRange, reservedHexes });
+      const nextHex = pickBestMoveTowards(u, goal, reachable, state, { preferDefense, keepRange, reservedHexes, knownEnemies: visibleEnemies });
       reservedHexes.add(nextHex);
       moves.push({ unitId: u.id, toHex: nextHex, posture: effectivePosture });
     }
@@ -304,7 +321,7 @@ window.Senbatsu.Arbiter = (function () {
     const holdDefend = flareMode === 'defend' && !isEndgameBehind;
 
     for (const u of whiteAlive) {
-      const reachable = Hex.getReachableHexes(u, Data.HEX_MAP, redAlive, whiteAlive, {
+      const reachable = Hex.getReachableHexes(u, Data.HEX_MAP, spottedRedUnits, whiteAlive, {
         weather,
         fordBonus: Boolean(bonuses.fordCostOne)
       });
@@ -382,14 +399,16 @@ window.Senbatsu.Arbiter = (function () {
         }
       }
 
-      const nextHex = pickBestMoveTowards(u, goal, reachable, state, { preferDefense, keepRange, reservedHexes: whiteReserved });
+      const nextHex = pickBestMoveTowards(u, goal, reachable, state, { preferDefense, keepRange, reservedHexes: whiteReserved, knownEnemies: spottedRedUnits });
       whiteReserved.add(nextHex);
       moves.push({ unitId: u.id, toHex: nextHex });
     }
 
     let supplyWing = null;
-    const northLow = whiteAlive.some((u) => u.wing === 'north' && (u.ammo < 55 || u.food < 55));
-    const southLow = whiteAlive.some((u) => u.wing === 'south' && (u.ammo < 55 || u.food < 55));
+    const alreadyOutboundForWhiteWing = (wId) =>
+      state.truth.convoys.some((c) => c.side === 'white' && c.status === 'outbound' && c.targetWing === wId);
+    const northLow = whiteAlive.some((u) => u.wing === 'north' && (u.ammo < 55 || u.food < 55)) && !alreadyOutboundForWhiteWing('north');
+    const southLow = whiteAlive.some((u) => u.wing === 'south' && (u.ammo < 55 || u.food < 55)) && !alreadyOutboundForWhiteWing('south');
     if (northLow) supplyWing = 'north';
     else if (southLow) supplyWing = 'south';
 

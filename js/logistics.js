@@ -11,7 +11,7 @@ window.Senbatsu.Logistics = (function () {
     return list[0].hex;
   }
 
-  // 両翼の真の連絡線（Ground Truth）を再計算
+  // 両翼の真の連絡線（Ground Truth：紅軍＆白軍双方）を再計算
   function updateAllLoc(state) {
     const hq = state.truth.redUnits.find((u) => u.id === 'RED_HQ');
     const hqHex = hq && hq.strength > 0 ? hq.hex : Data.RED_DEPOT_HEX;
@@ -32,6 +32,31 @@ window.Senbatsu.Logistics = (function () {
       state.truth.wings[wingId].locConnected = res.connected;
       state.truth.wings[wingId].locDelay = res.delay;
       state.truth.wings[wingId].locPath = res.path;
+    }
+
+    // 白軍（敵）の連絡線（LoC）判定：紅軍が敵の兵站・連絡線を断つ戦術を評価・成立させる
+    if (!state.truth.whiteWings) {
+      state.truth.whiteWings = {
+        north: { locConnected: true, locDelay: 1, locPath: [] },
+        south: { locConnected: true, locDelay: 1, locPath: [] }
+      };
+    }
+    const wHq = state.truth.whiteUnits.find((u) => u.id === 'WHT_HQ');
+    const wHqHex = wHq && wHq.strength > 0 ? wHq.hex : Data.WHITE_DEPOT_HEX;
+    for (const wWing of ['north', 'south']) {
+      const wAnchor = getWingAnchorHex(state.truth.whiteUnits, wWing, wHqHex);
+      if (!wAnchor) {
+        state.truth.whiteWings[wWing].locConnected = false;
+        state.truth.whiteWings[wWing].locDelay = 99;
+        state.truth.whiteWings[wWing].locPath = [];
+        continue;
+      }
+      const wRes = Hex.findLineOfCommunication(wHqHex, wAnchor, Data.HEX_MAP, redAlive, whiteAlive, {
+        weather: state.truth.weather
+      });
+      state.truth.whiteWings[wWing].locConnected = wRes.connected;
+      state.truth.whiteWings[wWing].locDelay = wRes.delay;
+      state.truth.whiteWings[wWing].locPath = wRes.path;
     }
   }
 
@@ -63,15 +88,33 @@ window.Senbatsu.Logistics = (function () {
     }
   }
 
-  // 前進兵站所（決勝66ヘックス）の所有状況を加味した小荷駄出発・帰還拠点
-  function getActiveDepotHex(state, side) {
+  // 自軍が現在支配している全兵站拠点（主輜重＋支配中の任意の前進兵站所）
+  function getOwnedDepots(state, side) {
     const baseDepot = side === 'red' ? Data.RED_DEPOT_HEX : Data.WHITE_DEPOT_HEX;
-    const forwardHex = side === 'red' ? Data.RED_FORWARD_DEPOT : Data.WHITE_FORWARD_DEPOT;
-    if (!forwardHex || !state.truth.forwardDepots) return baseDepot;
-    if (state.truth.forwardDepots[forwardHex] === side) {
-      return forwardHex;
+    const list = [baseDepot];
+    if (state.truth.forwardDepots) {
+      for (const [hexId, owner] of Object.entries(state.truth.forwardDepots)) {
+        if (owner === side && !list.includes(hexId)) list.push(hexId);
+      }
     }
-    return baseDepot;
+    return list;
+  }
+
+  // 前進兵站所（決勝66ヘックス）の所有状況を加味した小荷駄出発・帰還拠点（refHex指定時は最寄り支配拠点）
+  function getActiveDepotHex(state, side, refHex) {
+    const depots = getOwnedDepots(state, side);
+    if (depots.length === 1) return depots[0];
+    if (refHex) {
+      return [...depots].sort((a, b) => Hex.distance(a, refHex) - Hex.distance(b, refHex))[0];
+    }
+    const forwards = depots.slice(1);
+    forwards.sort((a, b) => {
+      const pa = Hex.parseId(a);
+      const pb = Hex.parseId(b);
+      if (!pa || !pb) return 0;
+      return side === 'red' ? pb.c - pa.c : pa.c - pb.c;
+    });
+    return forwards[0] || depots[0];
   }
 
   // 前進兵站所の占領判定（毎刻の移動後に呼ぶ）
@@ -264,6 +307,15 @@ window.Senbatsu.Logistics = (function () {
           delete state.playerMap.enemies[eid];
         }
       }
+      // 報告視界内の前進兵站所所有状態を本営盤へ同期（ダブルブラインド準拠）
+      if (state.truth.forwardDepots) {
+        if (!state.playerMap.knownForwardDepots) state.playerMap.knownForwardDepots = {};
+        for (const fHex of Object.keys(state.truth.forwardDepots)) {
+          if (rep.clearedEnemyHexes.includes(fHex)) {
+            state.playerMap.knownForwardDepots[fHex] = state.truth.forwardDepots[fHex];
+          }
+        }
+      }
       if (rep.returnText && state.role === 'hq') {
         roomLogs.push({
           turn: state.turn,
@@ -277,6 +329,7 @@ window.Senbatsu.Logistics = (function () {
 
   return {
     getWingAnchorHex,
+    getOwnedDepots,
     getActiveDepotHex,
     updateForwardDepots,
     updateAllLoc,

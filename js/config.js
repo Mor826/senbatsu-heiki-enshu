@@ -2,7 +2,7 @@
 window.Senbatsu = window.Senbatsu || {};
 
 window.Senbatsu.Config = {
-  VERSION: '1.0.0',
+  VERSION: '1.0.1',
   MAX_TURNS: 10,
   MAX_TELEGRAM_LEN: 40,
   MAX_FLARES: 2,

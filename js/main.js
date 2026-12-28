@@ -131,6 +131,8 @@ window.Senbatsu = window.Senbatsu || {};
         nextBtn.textContent = '🏆 優勝表彰・大会結果を見る';
       } else if (node && node.status === 'won') {
         nextBtn.textContent = `▶ 第${tournament.currentRound + 1}回戦の作戦会議へ`;
+      } else if (node && node.status === 'upcoming') {
+        nextBtn.textContent = `▶ 第${tournament.currentRound}回戦の作戦会議へ`;
       } else {
         nextBtn.textContent = '↻ この試合へ再挑戦（作戦会議へ）';
       }
@@ -279,9 +281,12 @@ window.Senbatsu = window.Senbatsu || {};
   }
 
   function startNewMatch(roleOverride) {
-    if (!tournament) tournament = Tournament.createTournament();
+    if (!tournament || tournament.status === 'champion') {
+      tournament = Tournament.createTournament();
+    }
     if (roleOverride) tournament.prep.role = roleOverride;
     Storage.clear();
+    Storage.saveTournament(tournament);
     startTournamentMatch();
   }
 
@@ -475,6 +480,7 @@ window.Senbatsu = window.Senbatsu || {};
     document.getElementById('btn-tour-reroll').addEventListener('click', () => {
       if (!confirm('現在の大会をリセットして、新しいトーナメント山組を抽選しますか？')) return;
       tournament = Tournament.createTournament();
+      Storage.clear();
       Storage.saveTournament(tournament);
       Audio.playClick();
       openTournamentModal();
@@ -482,6 +488,7 @@ window.Senbatsu = window.Senbatsu || {};
     document.getElementById('btn-tour-start-match').addEventListener('click', () => {
       if (tournament.status === 'champion') {
         tournament = Tournament.createTournament();
+        Storage.clear();
         Storage.saveTournament(tournament);
         openTournamentModal();
         return;
@@ -610,6 +617,7 @@ window.Senbatsu = window.Senbatsu || {};
         if (!confirm('進行中の演習を破棄して新しい大会を始めますか？')) return;
       }
       tournament = Tournament.createTournament();
+      Storage.clear();
       Storage.saveTournament(tournament);
       openTournamentModal();
     });
@@ -754,8 +762,13 @@ window.Senbatsu = window.Senbatsu || {};
       if (!c.artilleryAllowed) tags.push('砲兵進入不可');
       if (c.hidesUnit) tags.push('雑木林隠蔽（距離1で発見）');
       const snap = viewMode === 'replay' ? (gameState.history[replayIdx] || gameState.history[0]) : null;
-      const fdMap = snap && snap.forwardDepots ? snap.forwardDepots : gameState.truth.forwardDepots;
-      if (c.isForwardDepot && fdMap) {
+      const fdMap =
+        viewMode === 'replay'
+          ? (snap && snap.forwardDepots ? snap.forwardDepots : gameState.truth.forwardDepots)
+          : gameState.role === 'hq'
+            ? (gameState.playerMap.knownForwardDepots || {})
+            : (gameState.frontline.knownForwardDepots || {});
+      if (c.isForwardDepot && fdMap && Object.prototype.hasOwnProperty.call(fdMap, hexId)) {
         const ow = fdMap[hexId];
         tags.push(`前進兵站所[${ow === 'red' ? '紅軍確保中' : ow === 'white' ? '白軍確保中' : '中立'}]`);
       }
@@ -817,9 +830,13 @@ window.Senbatsu = window.Senbatsu || {};
       Tournament.advanceRound(tournament);
       Storage.saveTournament(tournament);
       openTournamentModal();
-    } else {
+    } else if (node && node.status === 'upcoming') {
+      openTournamentModal();
+    } else if (node && node.status === 'lost') {
       Tournament.retryCurrentRound(tournament);
       Storage.saveTournament(tournament);
+      openTournamentModal();
+    } else {
       openTournamentModal();
     }
   }

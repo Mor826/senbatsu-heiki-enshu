@@ -3,7 +3,7 @@ window.Senbatsu = window.Senbatsu || {};
 
 window.Senbatsu.Modals = (function () {
   const { Audio, Config, Data, Maps, Portraits, Storage, Tournament, Utils } = window.Senbatsu;
-  const CACHE_BUST = '20261229v100';
+  const CACHE_BUST = '20261229v101';
 
   async function copyTextWithFallback(text) {
     try {
@@ -23,7 +23,7 @@ window.Senbatsu.Modals = (function () {
     document.getElementById('chk-audio-master').checked = p.enabled;
     document.getElementById('chk-audio-bgm').checked = p.bgmEnabled;
     document.getElementById('chk-audio-se').checked = p.seEnabled;
-    const pct = Math.round((p.volume || 0.78) * 100);
+    const pct = Math.round((typeof p.volume === 'number' ? p.volume : 0.78) * 100);
     document.getElementById('range-audio-vol').value = String(pct);
     document.getElementById('audio-vol-val').textContent = `${pct}%`;
     document.getElementById('modal-audio').classList.remove('hidden');
@@ -116,7 +116,7 @@ window.Senbatsu.Modals = (function () {
       const finalMap = Maps.getMap(finalNode.mapId);
       const finalRenga =
         finalSchool.ceremonyQuotes && finalSchool.ceremonyQuotes.rengaUpper
-          ? `\n📜 終戦の連歌『${finalSchool.ceremonyQuotes.rengaUpper}』`
+          ? `\n📜『${finalSchool.ceremonyQuotes.rengaUpper}』`
           : '';
       champBanner.innerHTML = `
         <strong>🏆 祝・武芸祭『選抜兵棋演習』全国優勝！ ${perfectTag}</strong><br>
@@ -134,7 +134,7 @@ window.Senbatsu.Modals = (function () {
           const histTxt = (tournament.history || [])
             .map((h) => `R${h.round}:${h.schoolName}(${h.finalEval}%)`)
             .join(' → ');
-          const shareText = `🏆 武芸祭『選抜兵棋演習』全国優勝！${perfectTag}\n武州横浜伝習所付属 vs ${finalSchool.shortName}（${finalMap.name}）\n戦績：${histTxt}${finalRenga}\nhttps://mor826.github.io/senbatsu-heiki-enshu/\n#選抜兵棋演習`;
+          const shareText = `🏆『選抜兵棋演習』全国優勝！${perfectTag}\n決勝：横浜 vs ${finalSchool.shortName}（${finalMap.name}）\n${histTxt}${finalRenga}\nhttps://mor826.github.io/senbatsu-heiki-enshu/\n#選抜兵棋演習`;
           await copyTextWithFallback(shareText);
           const st = document.getElementById('share-champ-status');
           if (st) st.textContent = '優勝特報テキストをコピーしました！';
@@ -443,8 +443,8 @@ window.Senbatsu.Modals = (function () {
     const shareBtn = document.getElementById('btn-ceremony-share');
     if (shareBtn) {
       shareBtn.onclick = async () => {
-        const roleName = (Config.ROLES[state.role] && Config.ROLES[state.role].label) || state.role;
-        const text = `【選抜兵棋演習：武芸祭】${Data.MATCH_INFO.mapName}\n武州横浜伝習所 vs ${school.shortName}（${roleName}）\n結果：${state.resultTitle}（紅軍 ${state.lastEval}%・徳 ${state.virtue}）\n📜 終戦の連歌\n『${upperVerse}』\n『${lowerVerse}』\nhttps://mor826.github.io/senbatsu-heiki-enshu/\n#選抜兵棋演習`;
+        const shortRole = state.role === 'hq' ? '本営' : state.role === 'right' ? '右翼' : '左翼';
+        const text = `【選抜兵棋演習】vs ${school.shortName}（${shortRole}）\n${state.resultTitle}（紅${state.lastEval}%・徳${state.virtue}）\n📜『${upperVerse}』『${lowerVerse}』\nhttps://mor826.github.io/senbatsu-heiki-enshu/\n#選抜兵棋演習`;
         const intentUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`;
         window.open(intentUrl, '_blank', 'noopener');
       };

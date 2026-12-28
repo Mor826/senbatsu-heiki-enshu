@@ -76,7 +76,7 @@ window.Senbatsu.UI = (function () {
       el('fl-received-order').textContent = `「${ord.text}」`;
       el('fl-exempt-badge').innerHTML = state.frontline.penaltyExempt
         ? '<span class="ok">※現在、連絡途絶または独断許可により【独断専行の損害ペナルティ免除】</span>'
-        : '※独断専行で敵撃破なら徳+6／大損害(-45以上)を被ると全責任(徳-8)';
+        : '※独断専行で敵撃破なら徳+9／大損害(-45以上)を被ると全責任(徳-8)';
 
       const isAuto = state.pending.frontlineMode === 'autonomous';
       el('btn-fl-obey').classList.toggle('selected', !isAuto);
@@ -95,9 +95,10 @@ window.Senbatsu.UI = (function () {
           })
           .join('');
       }
+      const deployTurns = (state.rule && state.rule.deployTurns) || 2;
       el('fl-move-hint').textContent =
         state.phase === 'deploy'
-          ? '開戦前：ボタンを押すと初期布陣（2刻自動展開）を行い本戦へ入ります。'
+          ? `開戦前：ボタンを押すと初期布陣（${deployTurns}刻自動展開）を行い本戦へ入ります。`
           : '青枠＝侍大将の裁量内（横の敵攻撃や周辺展開も命令遵守・徳+1）／オレンジ枠＝命令逸脱（⚡独断専行）。部隊を選んで盤面クリックで移動先を指定！';
 
       const repInput = el('fl-report-input');

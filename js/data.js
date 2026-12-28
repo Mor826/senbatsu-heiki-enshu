@@ -414,9 +414,10 @@ window.Senbatsu.Data = (function () {
         }
       );
     } else {
-      // 1〜2回戦 5隊編成（本営1＋右翼2＋左翼2）
+      // 1〜2回戦 5隊編成（本営1＋右翼2＋左翼2：firepowerは左砲+20の代わりに左歩-20で総兵力等価）
       const r1Type = formationId === 'mobile' ? 'cavalry' : 'infantry';
       const lArtStr = formationId === 'firepower' ? 150 : 130;
+      const lInfStr = formationId === 'firepower' ? 200 : 220;
       const r1Str = formationId === 'mobile' ? 175 : 220;
       units.push(
         {
@@ -437,7 +438,7 @@ window.Senbatsu.Data = (function () {
         {
           id: 'RED_L_INF', side: 'red', wing: 'left', commanderId: 'teppei',
           name: '左翼歩兵隊', short: '左歩', unitType: 'infantry',
-          startHex: st.lInf, maxStrength: scaleStr(220, split.leftMod),
+          startHex: st.lInf, maxStrength: scaleStr(lInfStr, split.leftMod),
           movePoints: 2, rangeMax: 1, vision: 2, ammo: 100, food: 100
         },
         {

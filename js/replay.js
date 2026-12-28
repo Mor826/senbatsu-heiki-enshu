@@ -136,11 +136,13 @@ window.Senbatsu.Replay = (function () {
       } else {
         const isCav = /騎兵/.test(amb.raiderName || '');
         const wingHero =
-          role === 'right' && amb.raiderWing === 'right'
-            ? '右翼陣幕の次郎'
-            : role === 'left' && amb.raiderWing === 'left'
-              ? '左翼陣幕の次郎'
-              : '楓';
+          amb.raiderWing === 'hq'
+            ? (role === 'hq' ? '本営の次郎' : '本営の綾音')
+            : amb.raiderWing === 'left'
+              ? (role === 'left' ? '左翼陣幕の次郎' : '鉄平')
+              : role === 'right'
+                ? '右翼陣幕の次郎'
+                : '楓';
         const convoyTxt = /^白/.test(amb.convoyLabel || '') ? amb.convoyLabel : `白軍の${amb.convoyLabel}`;
         events.push({
           priority: 2,

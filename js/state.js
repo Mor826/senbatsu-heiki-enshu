@@ -370,12 +370,15 @@ window.Senbatsu.State = (function () {
     const rEst = state.playerMap.wingEst.right;
     const lEst = state.playerMap.wingEst.left;
 
-    let ayaneMsg = `第${state.turn}刻終了。橋梁（E2・E4）と西高台（D1）の支配を意識して次の40文字電文を組み立てましょう。`;
+    const kh = (Data.ACTIVE_MAP && Data.ACTIVE_MAP.keyHexes) || { northHill: 'D1', northBridge: 'E2', center: 'E3', southBridge: 'E4', eastHill: 'F1' };
+    const lblOf = (hid) => (Data.HEX_MAP[hid] ? `${Data.HEX_MAP[hid].shortLabel || Data.HEX_MAP[hid].label}(${hid})` : hid);
+
+    let ayaneMsg = `第${state.turn}刻終了。${lblOf(kh.northBridge)}・${lblOf(kh.southBridge)}と${lblOf(kh.northHill)}の支配を意識して次の40文字電文を組み立てましょう。`;
     const nearDepotThreat = enemies.find((e) => Hex.distance(e.hex, Data.RED_DEPOT_HEX) <= 2);
     const weakEnemy = enemies.find((e) => e.strengthApprox === '寡兵');
     const cavEnemy = enemies.find((e) => e.unitType === 'cavalry');
     if (nearDepotThreat) {
-      ayaneMsg = `危ないわ！${nearDepotThreat.hex}に${nearDepotThreat.short}が迫っているのを確認。移動本営か右翼で輜重庫（A3）を守って！`;
+      ayaneMsg = `危ないわ！${nearDepotThreat.hex}に${nearDepotThreat.short}が迫っているのを確認。移動本営か右翼で輜重庫（${Data.RED_DEPOT_HEX}）を守って！`;
     } else if (rEst.missedAlert || lEst.missedAlert) {
       const wName = rEst.missedAlert ? '右翼（楓）' : '左翼（鉄平）';
       ayaneMsg = `${wName}への電文が未着よ！連絡線が切られている可能性が高いわ。本営で迎撃するか、非常時の狼煙を検討して！`;
@@ -386,7 +389,7 @@ window.Senbatsu.State = (function () {
       ayaneMsg = `${cavEnemy.hex}に敵騎兵の報告あり！連絡線と小荷駄を狙ってくるはず、南岸の警戒を怠らないで。`;
     } else if (weakEnemy) {
       ayaneMsg = `${weakEnemy.hex}の${weakEnemy.short}は「寡兵」との報告よ！一気に押し込んで撃破する好機だわ！`;
-    } else if (hqU && Hex.distance(hqU.hex, 'E2') >= 3 && state.turn >= 2 && state.turn <= 6) {
+    } else if (hqU && Hex.distance(hqU.hex, kh.northBridge) >= 3 && state.turn >= 2 && state.turn <= 6) {
       ayaneMsg = '余裕があれば移動本営を少し前へ押し上げて、前線への遅延短縮と視界確保を狙うのも手よ。';
     }
 
@@ -478,6 +481,7 @@ window.Senbatsu.State = (function () {
         const oldP = Hex.parseId(oldHex);
         const newP = Hex.parseId(targetHqHex);
         hq.hex = targetHqHex;
+        hq.entrenched = false; // 本営移動時も野戦築城バフを解除
         hqMoved = true;
         if (oldP && newP) hqMoveDir = newP.c > oldP.c ? 'forward' : newP.c < oldP.c ? 'retreat' : 'lateral';
         if (!isFrontline) {
@@ -693,18 +697,37 @@ window.Senbatsu.State = (function () {
       }
     }
 
-    const applyMoves = (unitList, enemyList, moves) => {
+    const applyMoves = (unitList, enemyList, moves, moveOpts) => {
+      const aliveEnemies = enemyList.filter((e) => e.strength > 0 && !e.routed);
       for (const m of moves) {
         const u = unitList.find((x) => x.id === m.unitId);
         if (!u || u.strength <= 0 || !m.toHex || m.toHex === u.hex) continue;
-        if (enemyList.some((e) => e.strength > 0 && e.hex === m.toHex)) continue;
-        if (unitList.filter((a) => a.id !== u.id && a.strength > 0 && a.hex === m.toHex).length >= 2) continue;
-        u.hex = m.toHex;
+        // 真の敵ZOCで再検証（未視認の敵ZOCすり抜けを防止し、阻まれた場合は目的地に最も近い到達可能マスで停止）
+        const aliveAllies = unitList.filter((a) => a.strength > 0 && !a.routed);
+        const trueReach = Hex.getReachableHexes(u, Data.HEX_MAP, aliveEnemies, aliveAllies, moveOpts || {});
+        const validReach = trueReach.filter(
+          (r) =>
+            !r.isEnemyHex &&
+            !aliveEnemies.some((e) => e.hex === r.hex) &&
+            unitList.filter((a) => a.id !== u.id && a.strength > 0 && a.hex === r.hex).length < 2
+        );
+        let finalHex = null;
+        if (validReach.some((r) => r.hex === m.toHex)) {
+          finalHex = m.toHex;
+        } else if (validReach.length) {
+          validReach.sort((a, b) => Hex.distance(a.hex, m.toHex) - Hex.distance(b.hex, m.toHex));
+          if (validReach[0].hex !== u.hex) finalHex = validReach[0].hex;
+        }
+        if (!finalHex || finalHex === u.hex) continue;
+        u.hex = finalHex;
         u.entrenched = false; // 移動すると野戦築城バフは解除
       }
     };
-    applyMoves(state.truth.redUnits, state.truth.whiteUnits, redMoves);
-    applyMoves(state.truth.whiteUnits, state.truth.redUnits, whiteDec.moves);
+    applyMoves(state.truth.redUnits, state.truth.whiteUnits, redMoves, { weather: state.truth.weather });
+    applyMoves(state.truth.whiteUnits, state.truth.redUnits, whiteDec.moves, {
+      weather: state.truth.weather,
+      fordBonus: Boolean(whiteBonuses.fordCostOne)
+    });
 
     // 8c. 前進兵站所の占領判定（決勝66ヘックス）
     if (rule.enableForwardDepot) {
@@ -727,7 +750,11 @@ window.Senbatsu.State = (function () {
       const allies = atk.side === 'red' ? state.truth.redUnits : state.truth.whiteUnits;
       const defenders = (atk.side === 'red' ? state.truth.whiteUnits : state.truth.redUnits).filter((d) => d.strength > 0 && !d.routed);
       const maxR = Combat.getEffectiveRange(atk, weather);
-      const targets = defenders.filter((d) => Hex.distance(atk.hex, d.hex) <= maxR);
+      const targets = defenders.filter(
+        (d) =>
+          Hex.distance(atk.hex, d.hex) <= maxR &&
+          allies.some((al) => al.strength > 0 && !al.routed && Combat.canUnitSpot(al, d.hex, weather, isDusk))
+      );
       if (!targets.length) continue;
 
       targets.sort((a, b) => ((a.unitType === 'artillery' ? -20 : 0) + a.strength) - ((b.unitType === 'artillery' ? -20 : 0) + b.strength));
@@ -758,8 +785,8 @@ window.Senbatsu.State = (function () {
     for (const u of [...state.truth.redUnits, ...state.truth.whiteUnits]) {
       if (u.strength <= 0) continue;
       if (u.isHQ) {
-        const myDepot = Logistics.getActiveDepotHex(state, u.side);
-        if (Hex.distance(u.hex, myDepot) <= 1) {
+        const ownedDepots = Logistics.getOwnedDepots(state, u.side);
+        if (ownedDepots.some((dep) => Hex.distance(u.hex, dep) <= 1)) {
           u.food = Utils.clamp(u.food + 15, 0, 100);
           u.ammo = Utils.clamp(u.ammo + 15, 0, 100);
           continue;
@@ -792,7 +819,23 @@ window.Senbatsu.State = (function () {
     }
     Logistics.processReturnReports(state, roomLogs);
 
-    // 13. 兵站拠点1刻維持カウント ＆ 14. 勝敗判定
+    // 13. 前線・独断専行の戦果精算（最終刻の勝敗評価へ確実に反映させるため勝敗判定前に実行）
+    if (isFrontline && playerDeclaredAutonomous) {
+      const postStr = state.truth.redUnits.filter((u) => u.wing === state.role && u.strength > 0).reduce((s, u) => s + u.strength, 0);
+      const loss = Math.max(0, playerWingPreStr - postStr);
+      const scoredKill = combatHighlights.some((c) => c.attackerSide === 'red' && c.attackerWing === state.role && c.destroyed);
+      const scoredAmbush = convoyAmbush.some((a) => a.side === 'white' && a.raiderWing === state.role);
+      if (scoredKill || scoredAmbush) {
+        state.virtue = Utils.clamp(state.virtue + 9, 0, 100);
+        roomLogs.push({ turn: state.turn, speaker: 'system', text: '✨ 見事な独断専行！自翼の戦果により審判団評価（徳+9）が大きく上昇した！' });
+      }
+      if (loss >= 45 && !state.frontline.penaltyExempt) {
+        state.virtue = Utils.clamp(state.virtue - 8, 0, 100);
+        roomLogs.push({ turn: state.turn, speaker: 'system', text: `⚠️ 独断専行により自翼が甚大な損害（-${loss}）を被った。規定第六条により全責任（徳-8）を負う。` });
+      }
+    }
+
+    // 14. 兵站拠点1刻維持カウント ＆ 15. 勝敗判定
     const redOnWhiteDepot = state.truth.redUnits.some((u) => u.strength > 0 && u.hex === Data.WHITE_DEPOT_HEX);
     const whiteOnRedDepot = state.truth.whiteUnits.some((u) => u.strength > 0 && u.hex === Data.RED_DEPOT_HEX);
     state.truth.whiteDepotHoldTurns = redOnWhiteDepot ? state.truth.whiteDepotHoldTurns + 1 : 0;
@@ -816,22 +859,6 @@ window.Senbatsu.State = (function () {
       if (ev >= 52) finishMatch(state, 'WIN_POINTS', `紅軍判定勝利（第${state.maxTurns}刻終了）`, `規定の${state.maxTurns}刻を戦い抜き、総合評価（紅軍優勢 ${ev}%・徳 ${state.virtue}）により勝利を収めた！`);
       else if (ev <= 48) finishMatch(state, 'LOSE_POINTS', `白軍判定勝利（第${state.maxTurns}刻終了）`, `規定の${state.maxTurns}刻が終了。総合評価（紅軍 ${ev}%・徳 ${state.virtue}）により惜しくも敗れた。`);
       else finishMatch(state, 'DRAW', `引き分け（第${state.maxTurns}刻終了）`, '両軍一歩も譲らぬ名勝負の末、引き分けとなった！');
-    }
-
-    // 15. 前線・独断専行の戦果精算（※バグ①修正：自翼 state.role の戦果のみで判定！）
-    if (isFrontline && playerDeclaredAutonomous) {
-      const postStr = state.truth.redUnits.filter((u) => u.wing === state.role && u.strength > 0).reduce((s, u) => s + u.strength, 0);
-      const loss = Math.max(0, playerWingPreStr - postStr);
-      const scoredKill = combatHighlights.some((c) => c.attackerSide === 'red' && c.attackerWing === state.role && c.destroyed);
-      const scoredAmbush = convoyAmbush.some((a) => a.side === 'white' && a.raiderWing === state.role);
-      if (scoredKill || scoredAmbush) {
-        state.virtue = Utils.clamp(state.virtue + 9, 0, 100);
-        roomLogs.push({ turn: state.turn, speaker: 'system', text: '✨ 見事な独断専行！自翼の戦果により審判団評価（徳+9）が大きく上昇した！' });
-      }
-      if (loss >= 45 && !state.frontline.penaltyExempt) {
-        state.virtue = Utils.clamp(state.virtue - 8, 0, 100);
-        roomLogs.push({ turn: state.turn, speaker: 'system', text: `⚠️ 独断専行により自翼が甚大な損害（-${loss}）を被った。規定第六条により全責任（徳-8）を負う。` });
-      }
     }
 
     updateHqStaffAdvice(state, roomLogs);

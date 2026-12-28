@@ -125,11 +125,11 @@ window.Senbatsu.Combat = (function () {
     const ratio = Utils.clamp(effStr / Math.max(100, attacker.maxStrength || 200), 0.18, 1.2);
     const strFactor = Math.sqrt(ratio);
 
-    // 地形防御軽減 ＋ 野戦築城(+10) ＋ 校風防御ボーナス
+    // 地形防御軽減 ＋ 野戦築城(+10) ＋ 校風防御ボーナス（日新館・昌平坂の高防御特性が潰れないよう下限0.42へ緩和）
     let defBonus = defCell ? defCell.defenseBonus || 0 : 0;
     if (defender.entrenched) defBonus += 10;
     if (defender.side === 'white' && whiteBonuses.defenseFlat) defBonus += whiteBonuses.defenseFlat;
-    const terrainFactor = Utils.clamp(1 - defBonus * 0.014, 0.56, 1.0);
+    const terrainFactor = Utils.clamp(1 - defBonus * 0.014, 0.42, 1.0);
 
     // 4兵科相性 ＋ 校風火力ボーナス
     let matchup = 1.0;

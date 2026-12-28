@@ -1121,6 +1121,15 @@ button { font-family: inherit; }
 .archive-details-body {
   padding: 9px 12px;
 }
+
+/* 盤面トグルボタン（地形補正ON・拡大ON）のアクティブ表示 */
+#btn-tactical-overlay.selected,
+#btn-board-zoom.active {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: #f59e0b;
+  color: #fde68a;
+  font-weight: 700;
+}
 @media (max-width: 768px) {
   .archive-grid { grid-template-columns: 1fr; }
 }

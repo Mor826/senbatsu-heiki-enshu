@@ -44,7 +44,11 @@ window.Senbatsu.Render = (function () {
     const showTacticalOverlay = Boolean(opts && opts.showTacticalOverlay);
     const weather = isReplay ? snap.weather : state.truth.weather;
     const isDusk = isReplay ? Boolean(snap.isDusk) : Boolean(state.truth.isDusk);
-    const forwardDepots = isReplay ? (snap.forwardDepots || {}) : (state.truth.forwardDepots || {});
+    const forwardDepots = isReplay
+      ? (snap.forwardDepots || {})
+      : isFrontline
+        ? (state.frontline.knownForwardDepots || {})
+        : (state.playerMap.knownForwardDepots || {});
     const hexR = Hex.getRadius();
     const isLargeMap = hexR <= 42;
 
@@ -152,6 +156,25 @@ window.Senbatsu.Render = (function () {
       const shortLabel = displayLbl.length > maxChars ? displayLbl.slice(0, maxChars) : displayLbl;
       ctx.fillText(shortLabel, pt.x, pt.y + lblOffY);
 
+      // 要衝シンボル（tacticalOverlay ON時でも紅輜重・中継所・▲高台・═橋═を常に維持）
+      if (cell.isDepot) {
+        ctx.font = isLargeMap ? 'bold 9.5px sans-serif' : 'bold 11px sans-serif';
+        ctx.fillStyle = cell.ownerDepot === 'red' ? '#a61e1e' : '#1e4fa6';
+        ctx.fillText(cell.ownerDepot === 'red' ? '紅輜重' : '白輜重', pt.x, pt.y + (isLargeMap ? -10 : -14));
+      } else if (cell.isForwardDepot) {
+        ctx.font = isLargeMap ? 'bold 9px sans-serif' : 'bold 10px sans-serif';
+        ctx.fillStyle = fOwner === 'red' ? '#b91c1c' : fOwner === 'white' ? '#1d4ed8' : '#78350f';
+        ctx.fillText(fOwner === 'red' ? '⚑紅中継' : fOwner === 'white' ? '⚑白中継' : '中継所', pt.x, pt.y + (isLargeMap ? -10 : -14));
+      } else if (cell.highGround) {
+        ctx.font = isLargeMap ? '9px sans-serif' : '10px sans-serif';
+        ctx.fillStyle = '#6b4f1d';
+        ctx.fillText('▲高台', pt.x, pt.y + (isLargeMap ? -10 : -14));
+      } else if (cell.isBridge) {
+        ctx.font = isLargeMap ? '9px sans-serif' : '10px sans-serif';
+        ctx.fillStyle = '#5e4418';
+        ctx.fillText('═橋═', pt.x, pt.y + (isLargeMap ? -10 : -14));
+      }
+
       if (showTacticalOverlay && !cell.impassable) {
         // 戦術六角オーバーレイ（防御補正＋野戦築城＋移動コスト＋砲兵不可＋林隠蔽）
         const tags = [];
@@ -171,22 +194,6 @@ window.Senbatsu.Render = (function () {
           ctx.font = 'bold 8.5px sans-serif';
           ctx.fillText(tags.join(' '), pt.x, boxY + 9.5);
         }
-      } else if (cell.isDepot) {
-        ctx.font = isLargeMap ? 'bold 9.5px sans-serif' : 'bold 11px sans-serif';
-        ctx.fillStyle = cell.ownerDepot === 'red' ? '#a61e1e' : '#1e4fa6';
-        ctx.fillText(cell.ownerDepot === 'red' ? '紅輜重' : '白輜重', pt.x, pt.y + (isLargeMap ? -10 : -14));
-      } else if (cell.isForwardDepot) {
-        ctx.font = isLargeMap ? 'bold 9px sans-serif' : 'bold 10px sans-serif';
-        ctx.fillStyle = fOwner === 'red' ? '#b91c1c' : fOwner === 'white' ? '#1d4ed8' : '#78350f';
-        ctx.fillText(fOwner === 'red' ? '⚑紅中継' : fOwner === 'white' ? '⚑白中継' : '中継所', pt.x, pt.y + (isLargeMap ? -10 : -14));
-      } else if (cell.highGround) {
-        ctx.font = isLargeMap ? '9px sans-serif' : '10px sans-serif';
-        ctx.fillStyle = '#6b4f1d';
-        ctx.fillText('▲高台', pt.x, pt.y + (isLargeMap ? -10 : -14));
-      } else if (cell.isBridge) {
-        ctx.font = isLargeMap ? '9px sans-serif' : '10px sans-serif';
-        ctx.fillStyle = '#5e4418';
-        ctx.fillText('═橋═', pt.x, pt.y + (isLargeMap ? -10 : -14));
       }
     }
 
@@ -436,7 +443,7 @@ window.Senbatsu.Render = (function () {
 
     // 7. 左上ウォーターマーク（本営盤 vs 前線陣幕盤 vs 中央電子沙盤）
     ctx.fillStyle = isReplay ? 'rgba(220, 38, 38, 0.88)' : isFrontline ? 'rgba(194, 65, 12, 0.88)' : 'rgba(18, 25, 34, 0.82)';
-    ctx.fillRect(12, 10, isReplay ? 245 : isFrontline ? 275 : 210, 24);
+    ctx.fillRect(12, 10, isReplay ? 245 : isFrontline ? 295 : 258, 24);
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 11.5px sans-serif';
     ctx.textAlign = 'left';
