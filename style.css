@@ -1,0 +1,1126 @@
+:root {
+  --bg: #12171f;
+  --panel: #1b2330;
+  --card: #222c3c;
+  --border: #334155;
+  --text: #eef2f7;
+  --muted: #9aa7b8;
+  --accent: #d99b38;
+  --red: #d6453d;
+  --blue: #3b7dd8;
+  --green: #38b26c;
+  --danger: #ef4444;
+}
+
+* { box-sizing: border-box; }
+html, body { touch-action: manipulation; }
+body {
+  margin: 0;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.45;
+}
+.hidden { display: none !important; }
+
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #0d1219;
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.school-tag {
+  background: var(--red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.brand h1 { margin: 0; font-size: 17px; letter-spacing: 0.04em; }
+.brand small { color: var(--accent); font-size: 11px; }
+
+.hud-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.role-select {
+  background: #243042;
+  color: #fde68a;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#hq-controls, #frontline-controls { display: flex; flex-direction: column; gap: 10px; }
+.fl-order-card { border-color: #3b82f6; background: #162033; }
+.fl-order-text { margin: 4px 0 6px; font-size: 13px; font-weight: 700; color: #f8fafc; }
+.fl-mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.fl-unit-picker { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.hud-pill {
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.sub-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 16px;
+  background: #161d27;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+}
+.sub-bar .ok { color: #5ce082; font-weight: 700; }
+.sub-bar .ng { color: #ff6b6b; font-weight: 700; }
+
+.broadcast-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  background: linear-gradient(90deg, #7f1d1d, #1e293b);
+  border-bottom: 2px solid #ef4444;
+  font-size: 13px;
+}
+.rec-dot {
+  background: #ef4444;
+  color: #fff;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+.broadcast-sub { color: #fde68a; font-size: 12px; }
+
+.debug-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px;
+  background: #1a2418;
+  border-bottom: 1px solid #4d7c0f;
+  font-size: 12px;
+}
+.debug-tag {
+  background: #4d7c0f;
+  color: #ecfccb;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+}
+
+.end-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 16px 0;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #2a2115, #1e293b);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+}
+.end-banner strong { color: #ffd166; font-size: 16px; }
+.end-banner p { margin: 4px 0 0; font-size: 13px; color: #e2e8f0; }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+  gap: 14px;
+  padding: 14px 16px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+@media (max-width: 960px) {
+  .layout { grid-template-columns: 1fr; padding: 10px; }
+}
+
+.board-section { display: flex; flex-direction: column; gap: 8px; }
+.canvas-wrap {
+  background: #0f151e;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+#board-canvas { width: 100%; height: auto; display: block; cursor: pointer; }
+.board-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+  padding: 0 4px;
+}
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.dot.red { background: var(--red); }
+.dot.white { background: var(--blue); }
+.dot.supply { background: #d9822b; }
+.dot.loc { background: #38b26c; }
+
+.side-panel { display: flex; flex-direction: column; gap: 10px; }
+.advisor-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: linear-gradient(135deg, #1d2636, #161d29);
+  border: 1px solid #3b4b66;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.advisor-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.advisor-row + .advisor-row {
+  padding-top: 6px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.22);
+}
+.advisor-return {
+  background: rgba(15, 23, 42, 0.55);
+  border-radius: 6px;
+  padding: 5px 7px !important;
+  border-top: none !important;
+}
+.portrait-svg { flex-shrink: 0; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); }
+.advisor-name { font-size: 11px; font-weight: 700; color: #fde68a; }
+.advisor-name small { color: var(--muted); font-weight: 400; }
+.advisor-text { font-size: 11.5px; color: #e2e8f0; margin-top: 1px; line-height: 1.38; }
+
+.preset-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  background: #172130;
+  border: 1px dashed var(--accent);
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  color: #fde68a;
+}
+
+.queue-box {
+  margin-top: 6px;
+  background: #131c29;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+.queue-title { font-weight: 700; color: #ffd166; margin-bottom: 3px; }
+.queue-item + .queue-item { margin-top: 2px; }
+.room-alerts {
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid #ef4444;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: #fecaca;
+}
+.alert-item + .alert-item { margin-top: 4px; }
+
+.tab-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tab-btn {
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tab-btn.active { background: var(--card); color: #ffd166; border-color: var(--accent); }
+
+.tab-content { display: flex; flex-direction: column; gap: 10px; }
+.panel-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.card-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 8px;
+}
+.hint-mini { font-size: 11px; color: var(--muted); font-weight: 400; }
+.toggle-mini { font-size: 11.5px; color: #5ce082; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.small-note { margin: 0; font-size: 12px; color: var(--muted); }
+
+.chip-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.chip-btn {
+  background: #2b374b;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  padding: 3px 7px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.chip-btn:hover { background: #3b4b66; border-color: var(--accent); }
+
+.tg-box {
+  background: #141b25;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 8px;
+  margin-bottom: 7px;
+}
+.tg-box.active-target { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(217, 155, 56, 0.35); }
+.tg-box label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #cbd5e1;
+  margin-bottom: 4px;
+}
+.char-cnt { color: var(--accent); font-weight: 700; }
+.tg-box input {
+  width: 100%;
+  background: #0d1219;
+  color: #fff;
+  border: 1px solid #334155;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+.supply-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.flare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+button { font-family: inherit; }
+.btn-primary {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #c53030, #9b2c2c);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-primary.broadcast-cta, .btn-broadcast {
+  background: linear-gradient(135deg, #d97706, #b45309);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-sub, .flare-btn {
+  background: #243042;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 7px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-sub.selected, .flare-btn.selected {
+  background: #365314;
+  border-color: #84cc16;
+  color: #ecfccb;
+}
+.btn-sub:disabled, .flare-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.full-w { width: 100%; padding: 9px; }
+
+.unit-list { display: flex; flex-direction: column; gap: 6px; }
+.unit-card {
+  background: #141b25;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-size: 12px;
+}
+.unit-card.unit-dead { opacity: 0.45; }
+.unit-head { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.unit-bars { display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; }
+.warn-txt { color: #ff6b6b; font-weight: 700; }
+.tag-fresh { background: #14532d; color: #bbf7d0; padding: 1px 5px; border-radius: 3px; font-size: 10px; }
+.tag-stale { background: #78350f; color: #fde68a; padding: 1px 5px; border-radius: 3px; font-size: 10px; }
+
+.log-list { display: flex; flex-direction: column; gap: 7px; max-height: 280px; overflow-y: auto; }
+.log-entry {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  background: #141b25;
+  border-left: 3px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.log-body { flex: 1; min-width: 0; }
+.log-ayane { border-left-color: #a855f7; }
+.log-kuroki { border-left-color: #3b82f6; }
+.log-kaede { border-left-color: #ea580c; }
+.log-teppei { border-left-color: #16a34a; }
+.log-sys { border-left-color: #f59e0b; background: #231f16; }
+.log-meta { font-size: 10.5px; color: var(--muted); margin-bottom: 2px; }
+
+/* 放送中継リプレイ専用 */
+.broadcast-card { border-color: #991b1b; }
+.eval-labels { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.red-txt { color: #f87171; }
+.white-txt { color: #93c5fd; }
+.eval-bar {
+  display: flex;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #0f172a;
+  margin-bottom: 8px;
+}
+.eval-fill-red { background: linear-gradient(90deg, #dc2626, #ef4444); transition: width 0.35s ease; }
+.eval-fill-white { background: linear-gradient(90deg, #3b82f6, #60a5fa); transition: width 0.35s ease; }
+.eval-sparkline { width: 100%; height: 44px; background: #0f172a; border-radius: 6px; margin-bottom: 8px; }
+
+.replay-controls { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 6px; margin-bottom: 6px; }
+.replay-slider { width: 100%; accent-color: #ef4444; }
+
+.subtitles-box { display: flex; flex-direction: column; gap: 8px; }
+.sub-line {
+  display: flex;
+  gap: 8px;
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  padding: 8px;
+}
+.sub-avatar {
+  flex: 0 0 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: #fff;
+  font-size: 13px;
+}
+.sub-name { font-size: 11.5px; font-weight: 700; color: #fde68a; margin-bottom: 2px; }
+.sub-name small { color: var(--muted); font-weight: 400; }
+.sub-text { font-size: 12.5px; color: #f3f4f6; }
+
+/* 放送席のみ公開：審判団・秘匿裁定ダイス一覧 */
+.dice-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+.dice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  background: #111827;
+  border: 1px solid #334155;
+}
+.dice-red { border-left: 3px solid var(--red); }
+.dice-white { border-left: 3px solid var(--blue); }
+.dice-crit { background: #3b2a0a; border-color: #f59e0b; color: #fef08a; }
+.dice-fumble { background: #3b1219; border-color: #ef4444; color: #fecaca; }
+.dice-order { color: var(--muted); font-size: 10px; }
+.dice-val { font-weight: 700; color: #ffd166; }
+.dice-act { color: #cbd5e1; font-size: 10.5px; }
+
+/* 30秒競技ガイドモーダル */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 14, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+.modal-card {
+  width: 100%;
+  max-width: 600px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 16px;
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.modal-head h2 { margin: 0; font-size: 16px; color: #ffd166; }
+.modal-body { font-size: 13px; color: #e2e8f0; }
+.modal-body ul { padding-left: 18px; margin: 8px 0 0; }
+.modal-body li { margin-bottom: 6px; }
+.modal-body code { background: #0f172a; padding: 1px 5px; border-radius: 4px; color: #fde68a; }
+
+/* 審判長・天候札宣言カットイン */
+.weather-card-modal {
+  width: 100%;
+  max-width: 440px;
+  background: linear-gradient(160deg, #252019, #151c27);
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  padding: 22px 20px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+}
+.weather-card-badge {
+  display: inline-block;
+  background: #7c2d12;
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+}
+.weather-card-icon { font-size: 54px; line-height: 1.1; margin: 6px 0; }
+.weather-card-title { margin: 6px 0 10px; font-size: 20px; color: #ffd166; }
+.weather-card-desc { margin: 0 0 10px; font-size: 13.5px; color: #f1f5f9; }
+.weather-card-note { margin: 0 0 16px; font-size: 11.5px; color: var(--muted); }
+
+/* ロール選択3カード＆終戦の儀カットイン */
+.role-modal-card { max-width: 720px; }
+.role-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .role-cards-grid { grid-template-columns: 1fr; }
+}
+.role-card-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  background: #161f2d;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 10px;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.role-card-btn:hover { border-color: var(--accent); transform: translateY(-2px); background: #1e2a3c; }
+.role-card-title { font-size: 14px; font-weight: 800; color: #ffd166; }
+.role-card-sub { font-size: 11px; color: #93c5fd; }
+.role-card-desc { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+
+.ceremony-modal { max-width: 480px; }
+.ceremony-quote {
+  background: rgba(15, 23, 42, 0.7);
+  border-left: 3px solid var(--blue);
+  border-radius: 6px;
+  padding: 9px 11px;
+  font-size: 12.5px;
+  color: #dbeafe;
+  text-align: left;
+  margin: 0 0 16px;
+}
+.ceremony-actions { display: flex; flex-direction: column; gap: 8px; }
+
+/* === 3試合トーナメント表 ＆ 事前ブリーフィングUI（v0.4.0-alpha） === */
+.end-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.tournament-modal-card {
+  max-width: 960px;
+  width: 95vw;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+.tour-head-actions { display: flex; gap: 8px; align-items: center; }
+
+.champion-banner {
+  background: linear-gradient(135deg, rgba(180, 130, 20, 0.25), rgba(234, 179, 8, 0.14));
+  border: 1px solid #eab308;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  color: #fef08a;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.tour-bracket {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.tour-node {
+  background: #141c26;
+  border: 1px solid #2b384a;
+  border-radius: 8px;
+  padding: 10px 12px;
+  position: relative;
+}
+.tour-node.active {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45);
+  background: #1a2433;
+}
+.tour-node.won {
+  border-color: #22c55e;
+  background: rgba(22, 101, 52, 0.18);
+}
+.tour-node.lost {
+  border-color: #ef4444;
+  background: rgba(153, 27, 27, 0.18);
+}
+.tour-node-round {
+  font-size: 0.72rem;
+  color: #93c5fd;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.tour-node-school {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.tour-node-map {
+  font-size: 0.76rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+.tour-node-status {
+  margin-top: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.tour-scout-box {
+  background: rgba(30, 58, 138, 0.22);
+  border-left: 3px solid #60a5fa;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  color: #dbeafe;
+  margin-bottom: 12px;
+}
+
+.tour-briefing-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.tour-match-card, .tour-staff-briefing, .tour-prep-section, .tour-role-section {
+  background: #131a23;
+  border: 1px solid #283546;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.tour-match-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #b83227;
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+.tour-match-card h3 {
+  margin: 2px 0 6px;
+  font-size: 1.02rem;
+  color: #fff;
+}
+.tour-match-meta {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+.tour-trait-box {
+  background: rgba(180, 83, 9, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-size: 0.78rem;
+  color: #fde68a;
+  margin-bottom: 8px;
+  line-height: 1.45;
+}
+.tour-rules-box {
+  font-size: 0.76rem;
+  color: #94a3b8;
+  line-height: 1.45;
+}
+
+.tour-briefing-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 6px;
+}
+.briefing-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  background: #1a2330;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.briefing-row strong { color: #f8d26a; font-size: 0.76rem; display: block; }
+
+.tour-prep-section { margin-bottom: 12px; }
+.tour-prep-section.locked { opacity: 0.65; }
+.tour-prep-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 6px;
+}
+.prep-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+.prep-field select {
+  background: #1d2735;
+  color: #f8fafc;
+  border: 1px solid #384a63;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 0.82rem;
+}
+.prep-desc {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+
+.tour-role-section { margin-bottom: 12px; }
+.role-card-btn.selected {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.55);
+}
+
+.tour-debug-override {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  background: rgba(127, 29, 29, 0.25);
+  border: 1px dashed #ef4444;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+}
+.tour-debug-override select {
+  background: #1a2230;
+  color: #fff;
+  border: 1px solid #475569;
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-size: 0.78rem;
+}
+
+.tour-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+.tour-start-btn {
+  padding: 10px 22px;
+  font-size: 0.96rem;
+}
+
+@media (max-width: 768px) {
+  .tour-bracket, .tour-briefing-grid, .tour-prep-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* === v0.5.0-beta：スマホ66ヘックス対策・ミニインスペクタ・戦績帳・音声設定 === */
+.hex-inspector {
+  background: #131b26;
+  border: 1px solid #263447;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  margin-top: 6px;
+}
+.canvas-wrap.zoomed {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.canvas-wrap.zoomed canvas {
+  min-width: 980px;
+}
+@media (max-width: 768px) {
+  .canvas-wrap.large-map {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .canvas-wrap.large-map canvas {
+    min-width: 680px;
+  }
+}
+
+.tour-rival-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.ceremony-portraits-row {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 6px;
+}
+
+.champion-actions {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.records-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.record-stat {
+  background: #131a23;
+  border: 1px solid #283546;
+  border-radius: 8px;
+  padding: 10px;
+  text-align: center;
+}
+.record-stat strong {
+  display: block;
+  font-size: 1.25rem;
+  color: #fde68a;
+}
+.record-stat span {
+  font-size: 0.74rem;
+  color: #94a3b8;
+}
+.records-school-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+.school-card {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: #131a23;
+  border: 1px solid #283546;
+  border-radius: 8px;
+  padding: 10px;
+}
+.school-card.beaten {
+  border-color: #22c55e;
+  background: rgba(22, 101, 52, 0.14);
+}
+.school-card.unseen {
+  opacity: 0.6;
+}
+.school-card-body {
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.school-card-body strong {
+  font-size: 0.88rem;
+  color: #f8fafc;
+  display: block;
+}
+
+.audio-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 0;
+}
+.audio-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #131a23;
+  border: 1px solid #283546;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.86rem;
+}
+
+@media (max-width: 768px) {
+  .records-summary { grid-template-columns: repeat(2, 1fr); }
+  .records-school-grid { grid-template-columns: 1fr; }
+}
+
+/* === 敵将宣戦布告 ＆ 終戦の儀・総大将感想戦スタイル === */
+.tour-prematch-quote {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(245, 158, 11, 0.35);
+  color: #fef3c7;
+  font-style: italic;
+}
+.ceremony-portraits-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.ceremony-vs {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+.ceremony-line {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  text-align: left;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 7px;
+  padding: 7px 9px;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.ceremony-line strong {
+  display: block;
+  color: #fde68a;
+  font-size: 0.74rem;
+  margin-bottom: 2px;
+}
+
+/* === 終戦の連歌（和風短冊カード） === */
+.ceremony-renga {
+  background: linear-gradient(135deg, rgba(120, 53, 15, 0.28), rgba(30, 41, 59, 0.78));
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  text-align: left;
+}
+.renga-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fbbf24;
+  margin-bottom: 5px;
+  letter-spacing: 0.04em;
+}
+.renga-verse {
+  font-size: 0.84rem;
+  color: #fef3c7;
+  line-height: 1.55;
+}
+.renga-verse span {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+}
+.renga-note {
+  margin-top: 5px;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+/* === 公式競技規定・ルールブック（軍議卓準拠の表組みレイアウト） === */
+.manual-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.manual-sec {
+  background: #131a23;
+  border: 1px solid #283546;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.manual-sec h3 {
+  margin: 0 0 8px;
+  font-size: 0.94rem;
+  color: #fde68a;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.22);
+  padding-bottom: 4px;
+}
+.manual-sec p, .manual-sec li {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: #e2e8f0;
+}
+.manual-sec ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.manual-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  min-width: 520px;
+}
+.manual-table th, .manual-table td {
+  border: 1px solid #2b384a;
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.45;
+}
+.manual-table th {
+  background: #1d2735;
+  color: #93c5fd;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.manual-table td {
+  background: #0f151d;
+  color: #e2e8f0;
+}
+
+/* === v1.0.0：大会ロビー初心者ナビ ＆ 名門校図鑑の連歌メモ === */
+.tour-beginner-nav {
+  background: rgba(30, 58, 138, 0.28);
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  border-radius: 7px;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  font-size: 0.78rem;
+  color: #dbeafe;
+}
+.school-renga-memo {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(251, 191, 36, 0.35);
+  font-size: 0.73rem;
+  color: #fef3c7;
+  line-height: 1.45;
+}
+.archive-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.archive-card {
+  background: #0f151d;
+  border: 1px solid #283546;
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+.archive-card > strong,
+.archive-card-body > strong {
+  display: block;
+  font-size: 0.82rem;
+  color: #fde68a;
+  margin-bottom: 4px;
+}
+.archive-card.with-avatar {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.archive-avatar {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.archive-card-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.archive-card p {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+.archive-curriculum {
+  margin-top: 6px !important;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.25);
+  color: #bfdbfe !important;
+  font-size: 0.73rem !important;
+}
+.archive-curriculum strong {
+  display: inline;
+  font-size: inherit;
+  color: inherit;
+  font-weight: 700;
+}
+.archive-details {
+  margin-top: 8px;
+  background: #0f151d;
+  border: 1px solid #283546;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.archive-details > summary {
+  padding: 8px 11px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #93c5fd;
+  cursor: pointer;
+  user-select: none;
+  background: rgba(30, 41, 59, 0.55);
+}
+.archive-details > summary:hover {
+  background: rgba(51, 65, 85, 0.65);
+}
+.archive-details[open] > summary {
+  border-bottom: 1px solid #283546;
+}
+.archive-details-body {
+  padding: 9px 12px;
+}
+@media (max-width: 768px) {
+  .archive-grid { grid-template-columns: 1fr; }
+}

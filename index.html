@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>選抜兵棋演習：武芸祭（v1.0.0）</title>
+  <meta name="description" content="防音隔室ダブルブラインド兵棋演習×地方放送リプレイ。40文字の早馬電文と小荷駄・狼煙で全国の高等予備学校・名門藩校と戦う3試合トーナメント制戦術ボードゲーム。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="選抜兵棋演習：武芸祭（v1.0.0）" />
+  <meta property="og:description" content="防音隔室ダブルブラインド兵棋演習×地方放送リプレイ。40文字の早馬電文と小荷駄・狼煙で名門校トーナメントを戦い抜け！" />
+  <meta property="og:image" content="og-image.jpg" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="選抜兵棋演習：武芸祭（v1.0.0）" />
+  <meta name="twitter:description" content="防音隔室ダブルブラインド兵棋演習×地方放送リプレイ。終戦の連歌と神の視点解説で答え合わせ！" />
+  <meta name="twitter:image" content="og-image.jpg" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f172a'/%3E%3Cpolygon points='32,6 56,19 56,45 32,58 8,45 8,19' fill='%23b91c1c' stroke='%23fbbf24' stroke-width='3'/%3E%3Ctext x='32' y='40' font-size='24' font-weight='bold' text-anchor='middle' fill='%23fef3c7' font-family='sans-serif'%3E兵%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css?v=20261228rc1" />
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand">
+      <span class="school-tag">武州横浜伝習所付属</span>
+      <h1>選抜兵棋演習：武芸祭 <small>v1.0.0</small></h1>
+    </div>
+    <div class="hud-chips">
+      <select id="role-select" class="role-select" title="担当する防音隔室（ロール）を切替">
+        <option value="hq">⚑ 本営・総大将</option>
+        <option value="right">🐎 右翼・侍大将（歩兵＋騎兵）</option>
+        <option value="left">💣 左翼・侍大将（歩兵＋砲兵）</option>
+      </select>
+      <span id="hud-turn" class="hud-pill">開戦前</span>
+      <span id="hud-weather" class="hud-pill">☀️ 晴天</span>
+      <span id="hud-flares" class="hud-pill">🔥 狼煙 残2</span>
+    </div>
+    <div class="top-actions">
+      <button id="btn-tournament-lobby" class="btn-sub" title="3試合トーナメント表・事前作戦会議を開く">🏆 大会ロビー</button>
+      <button id="btn-records" class="btn-ghost" title="戦績帳＆名門校図鑑を開く">📜 戦績帳</button>
+      <button id="btn-open-replay" class="btn-broadcast hidden">📺 放送リプレイ</button>
+      <button id="btn-guide" class="btn-ghost">📖 ガイド</button>
+      <button id="btn-resign" class="btn-ghost" title="軍扇を盤上へ伏せて潔く投了する">🪭 軍扇を伏せる</button>
+      <button id="btn-audio" class="btn-ghost" title="BGM・SEの個別ON/OFFや音量を調整">🔊 音設定</button>
+      <button id="btn-debug-toggle" class="btn-ghost hidden" title="デバッグモード切替 (Ctrl+Shift+D)">🛠</button>
+      <button id="btn-new-game" class="btn-ghost">↻ 新規大会</button>
+    </div>
+  </header>
+
+  <!-- デバッグモード時のみ表示されるログ抽出・透視バー -->
+  <div id="debug-bar" class="debug-bar hidden">
+    <span class="debug-tag">DEBUG</span>
+    <label class="toggle-mini">
+      <input type="checkbox" id="chk-debug-godview" />
+      神の視点で盤面透視
+    </label>
+    <button id="btn-debug-copy-md" class="btn-sub">📋 会戦ログをコピー (MD)</button>
+    <button id="btn-debug-dl-json" class="btn-sub">💾 JSON保存</button>
+    <span id="debug-status" class="hint-mini"></span>
+  </div>
+
+  <div class="sub-bar">
+    <div id="hud-loc">算助推定連絡線：確認中…</div>
+    <div id="hud-match-meta" class="match-meta">第一回戦（練習試合）：相模川演習図（紅軍：横浜伝習所 vs 白軍：相模原公立）</div>
+  </div>
+
+  <!-- 放送中継リプレイ時のみ表示されるL字放送局テロップ -->
+  <div id="broadcast-banner" class="broadcast-banner hidden">
+    <span class="rec-dot">● REPLAY</span>
+    <strong>横浜地方放送・武芸祭特番『選抜兵棋演習』</strong>
+    <span class="broadcast-sub">中央電子沙盤（神の視点）＆ 放送席解説：宗一郎</span>
+  </div>
+
+  <!-- 終戦バナー（拝礼＆リプレイ・次戦導線） -->
+  <div id="end-banner" class="end-banner hidden">
+    <div>
+      <strong id="end-title">終戦</strong>
+      <p id="end-summary"></p>
+    </div>
+    <div class="end-banner-actions">
+      <button id="btn-end-replay" class="btn-broadcast">📺 地方放送リプレイ</button>
+      <button id="btn-end-next-round" class="btn-primary">▶ 次戦ブリーフィングへ</button>
+    </div>
+  </div>
+
+  <main class="layout">
+    <!-- 左カラム：45/66ヘックス可変盤面 -->
+    <section class="board-section">
+      <div id="canvas-wrap" class="canvas-wrap">
+        <canvas id="board-canvas" width="860" height="540"></canvas>
+      </div>
+      <div id="hex-inspector" class="hex-inspector">ヘックスをタップすると地形補正・要衝情報を表示します（決勝66ヘックスは横スワイプ／🔍拡大対応）</div>
+      <div class="board-legend">
+        <span><i class="dot red"></i>紅軍（本営/歩/騎/砲）</span>
+        <span><i class="dot white"></i>白軍（敵報告）</span>
+        <span><i class="dot supply"></i>荷＝小荷駄隊</span>
+        <span><i class="dot loc"></i>破線＝推定連絡線</span>
+        <button id="btn-board-zoom" type="button" class="btn-ghost" style="margin-left:auto;padding:2px 8px;font-size:11px;">🔍 拡大 OFF</button>
+        <button id="btn-tactical-overlay" type="button" class="btn-ghost" style="padding:2px 8px;font-size:11px;">⬡ 地形補正 OFF</button>
+      </div>
+    </section>
+
+    <!-- 右カラム（プレイ時）：防音隔室コマンドパネル -->
+    <aside id="play-side-panel" class="side-panel">
+      <!-- 常設ひとこと助言バー（桐原先輩・黒木・前線肉声返電） -->
+      <div id="advisor-bar" class="advisor-bar"></div>
+
+      <div id="room-alerts" class="room-alerts hidden"></div>
+
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="orders">📨 早馬電文・作戦指示</button>
+        <button class="tab-btn" data-tab="status">📋 部隊状況・隔室会話</button>
+      </div>
+
+      <!-- タブ1：作戦・電文 -->
+      <div id="tab-orders" class="tab-content">
+        <!-- 本営・総大将モード用コントロール -->
+        <div id="hq-controls">
+          <!-- 第0刻のみ表示：おまかせ初期電文プリセット -->
+          <div id="preset-opening-box" class="preset-box">
+            <span>🔰 迷ったら1タップ開戦：</span>
+            <button id="btn-preset-orthodox" type="button" class="chip-btn">正攻法（高台＆橋死守）</button>
+            <button id="btn-preset-raid" type="button" class="chip-btn">機動戦（楓の南橋迂回）</button>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-title">
+              <span>⚑ 移動本営（総大将・次郎 直卒）</span>
+              <label class="toggle-mini">
+                <input type="checkbox" id="chk-hq-move-mode" />
+                盤面クリックで本営移動
+              </label>
+            </div>
+            <p id="hq-pos-info" class="small-note"></p>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-title">
+              <span>📨 40文字早馬電文（各前線へ1通／刻）</span>
+              <span class="hint-mini">盤面タップで座標挿入</span>
+            </div>
+            <div id="telegram-chips" class="chip-grid"></div>
+
+            <div id="tg-box-right" class="tg-box active-target">
+              <label for="tg-right"><span id="tg-right-label">右翼 侍大将・楓（歩兵＋騎兵）</span> <span id="tg-right-count" class="char-cnt">0/40</span></label>
+              <input id="tg-right" type="text" maxlength="40" placeholder="例：【迂回】E4(南橋)から敵連絡線へ" />
+            </div>
+
+            <div id="tg-box-left" class="tg-box">
+              <label for="tg-left"><span id="tg-left-label">左翼 侍大将・鉄平（歩兵＋砲兵）</span> <span id="tg-left-count" class="char-cnt">0/40</span></label>
+              <input id="tg-left" type="text" maxlength="40" placeholder="例：【死守】D1(西高台)からE2支援" />
+            </div>
+
+            <!-- 道中電文キュー -->
+            <div id="pending-telegrams-box" class="queue-box hidden"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-title">
+              <span>📦 小荷駄隊派遣（兵站参謀・算助）</span>
+              <span id="supply-avail" class="hint-mini">待機 2/2</span>
+            </div>
+            <div class="supply-row">
+              <button id="btn-supply-right" type="button" class="btn-sub">右翼（楓）へ小荷駄派遣</button>
+              <button id="btn-supply-left" type="button" class="btn-sub">左翼（鉄平）へ小荷駄派遣</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-title">
+              <span>🔥 非常信号・狼煙（連絡線無視・即伝達）</span>
+            </div>
+            <div id="flare-buttons" class="flare-grid"></div>
+          </div>
+        </div>
+
+        <!-- 前線・侍大将モード用コントロール（右翼 or 左翼担当時） -->
+        <div id="frontline-controls" class="hidden">
+          <div class="panel-card fl-order-card">
+            <div class="card-title">
+              <span>📜 本営（綾音総大将）からの着信電文</span>
+              <span id="fl-order-meta" class="hint-mini">第0刻発</span>
+            </div>
+            <p id="fl-received-order" class="fl-order-text"></p>
+            <div id="fl-exempt-badge" class="hint-mini"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-title">
+              <span>⚖ 行動方針（命令遵守 vs 独断専行）</span>
+            </div>
+            <div class="fl-mode-row">
+              <button id="btn-fl-obey" type="button" class="btn-sub selected">✅ 命令遵守（徳+1）</button>
+              <button id="btn-fl-auto" type="button" class="btn-sub">⚡ 独断専行を宣言</button>
+            </div>
+            <div id="fl-unit-picker" class="fl-unit-picker hidden"></div>
+            <p id="fl-move-hint" class="small-note"></p>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-title">
+              <span>📨 本営への40文字返電（報告・小荷駄要請）</span>
+              <span id="fl-report-count" class="char-cnt">0/40</span>
+            </div>
+            <div id="fl-report-chips" class="chip-grid"></div>
+            <div class="tg-box active-target">
+              <input id="fl-report-input" type="text" maxlength="40" placeholder="例：【小荷駄求】E4で激戦、弾薬乏し！" />
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-advance-turn" class="btn-primary">第1刻へ進行（打電・裁定実行）</button>
+      </div>
+
+      <!-- タブ2：部隊状況・隔室会話 -->
+      <div id="tab-status" class="tab-content hidden">
+        <div class="panel-card">
+          <div class="card-title"><span>🛡 自軍部隊（本営盤の最新報告）</span></div>
+          <div id="unit-status-list" class="unit-list"></div>
+        </div>
+        <div class="panel-card">
+          <div class="card-title"><span>💬 本営防音隔室ログ ＆ 前線返電</span></div>
+          <div id="room-log-list" class="log-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右カラム（終戦後リプレイ時）：地方放送中継パネル -->
+    <aside id="replay-side-panel" class="side-panel replay-panel hidden">
+      <div class="panel-card broadcast-card">
+        <div class="card-title">
+          <span>📊 中央電子沙盤・AI評価値</span>
+          <span id="replay-turn-badge" class="hint-mini">第0刻</span>
+        </div>
+        <div class="eval-labels">
+          <span id="eval-label-red" class="red-txt">紅軍 50%</span>
+          <span id="eval-label-white" class="white-txt">50% 白軍</span>
+        </div>
+        <div class="eval-bar">
+          <div id="eval-bar-red" class="eval-fill-red" style="width:50%"></div>
+          <div id="eval-bar-white" class="eval-fill-white" style="width:50%"></div>
+        </div>
+        <svg id="eval-sparkline" viewBox="0 0 320 48" class="eval-sparkline"></svg>
+
+        <div class="replay-controls">
+          <button id="btn-replay-prev" class="btn-sub">◀ 前刻</button>
+          <button id="btn-replay-play" class="btn-broadcast">▶ 自動再生</button>
+          <button id="btn-replay-next" class="btn-sub">次刻 ▶</button>
+        </div>
+        <input id="replay-slider" type="range" min="0" max="10" value="0" class="replay-slider" />
+      </div>
+
+      <div class="panel-card broadcast-card">
+        <div class="card-title"><span>🎙 放送席 実況＆解説テロップ</span></div>
+        <div id="broadcast-subtitles" class="subtitles-box"></div>
+      </div>
+
+      <div class="panel-card broadcast-card">
+        <div class="card-title">
+          <span>🎲 審判団・秘匿裁定ダイス（先攻順）</span>
+          <span class="hint-mini">放送席のみ公開</span>
+        </div>
+        <div id="broadcast-dice-list" class="dice-grid"></div>
+      </div>
+
+      <button id="btn-back-to-room" class="btn-ghost full-w">← 防音隔室画面へ戻る</button>
+    </aside>
+  </main>
+
+  <!-- 公式競技規定・ルールブック（初見プレイヤー向け完全ガイド） -->
+  <div id="modal-guide" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="公式競技規定・ルールブック">
+    <div class="modal-card tournament-modal-card">
+      <div class="modal-head">
+        <h2>📖 『選抜兵棋演習：武芸祭』公式競技規定・ルールブック</h2>
+        <button id="btn-close-guide" class="btn-ghost">✕ 閉じる</button>
+      </div>
+      <div class="modal-body manual-body">
+        <section class="manual-sec">
+          <h3>一、競技概要・勝敗条件 ＆ 3試合トーナメント</h3>
+          <p>あなたは武州横浜伝習所付属高等予備学校の<strong>次郎（15歳）</strong>。防音隔室に入り、双方秘匿（ダブルブラインド）の図上演習で全3試合トーナメントを戦い抜きます。</p>
+          <ul>
+            <li><strong>勝利・敗北条件</strong>：①敵の固定兵站拠点（白軍輜重庫）を<strong>1刻維持</strong>、②敵の移動本営（旗本隊）を撃破、③敵の全戦力を撃破、④規定刻終了時の総合評価（残存兵力・要衝・兵站・連絡線・徳）で優勢。</li>
+            <li><strong>軍扇の伏せ（徳ある投了）</strong>：本営モードでは無益な玉砕を避け、軍扇を伏せて潔く終戦できます（引き際が良ければ徳が上昇）。終戦後は中央電子沙盤前で<strong>終戦の連歌＆拝礼</strong>を行い、地方放送リプレイで答え合わせができます。</li>
+            <li><strong>3試合スケールアップ</strong>：1回戦（練習・8刻・45ヘックス・5隊・晴天固定）→ 2回戦（専門名門校・10刻・45ヘックス・野戦築城＆校風＆事前作戦準備＆天候札1回解禁）→ 決勝（名門藩校・12刻・<strong>66ヘックス史実地形図</strong>・<strong>7隊大編成</strong>・前進兵站所・薄暮・敵狼煙）。</li>
+          </ul>
+        </section>
+
+        <section class="manual-sec">
+          <h3>二、兵科・移動力・射程・視界・相性一覧表</h3>
+          <div class="table-scroll">
+            <table class="manual-table">
+              <thead>
+                <tr>
+                  <th>兵科</th>
+                  <th>移動</th>
+                  <th>射程</th>
+                  <th>視界</th>
+                  <th>役割・相性・制限</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>⚑ 移動本営（旗本隊）</strong></td>
+                  <td>2</td>
+                  <td>1</td>
+                  <td>2</td>
+                  <td>総大将直卒。<strong>遅延0で直接操作＆直視</strong>。前進すると前線への伝令遅延を縮められるが、撃破されると即敗北。自軍輜重庫の隣接1マス以内なら毎刻弾薬・兵糧+15回復。</td>
+                </tr>
+                <tr>
+                  <td><strong>⚔ 歩兵隊</strong></td>
+                  <td>2</td>
+                  <td>1</td>
+                  <td>2</td>
+                  <td>主力の中核。橋梁・高台・陣地の防衛戦と側面挟撃に強い。不整地（街道外）では騎兵に対し有利（+15%）。</td>
+                </tr>
+                <tr>
+                  <td><strong>🐎 騎兵隊</strong></td>
+                  <td><strong>3</strong></td>
+                  <td>1</td>
+                  <td><strong>3</strong></td>
+                  <td>最速機動・広視界・先攻ボーナス+15。<strong>敵砲兵へ隣接攻撃で火力1.6倍</strong>。敵の連絡線（LoC）を完全遮断し、自律移動中の敵小荷駄隊を襲撃・撃破できる唯一の鍵。</td>
+                </tr>
+                <tr>
+                  <td><strong>💣 砲兵隊</strong></td>
+                  <td>1</td>
+                  <td><strong>2〜3</strong></td>
+                  <td>2</td>
+                  <td>長射程・高火力（対歩兵の遠距離射撃1.2倍）。<strong>浅瀬湿地へ進入不可</strong>。至近距離（距離1）では火力0.6倍と極端に脆く、先攻-10。</td>
+                </tr>
+                <tr>
+                  <td><strong>📦 小荷駄隊（自律）</strong></td>
+                  <td>2</td>
+                  <td>0</td>
+                  <td>1</td>
+                  <td>本営からワンタップ派遣（2縦列）。拠点から目標翼へ自律移動し、到着で当該翼の全隊へ<strong>弾薬+45・兵糧+45</strong>補給。護衛なしで敵騎兵の隣接に入ると襲撃・撃破（3刻後に再編成）。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small-note" style="margin-top:6px;">
+            ※<strong>ZOC（支配領域）</strong>：敵戦闘部隊の隣接6ヘックスはZOCとなり、進入するとそこで移動停止します。同一ヘックスの味方上限は<strong>2隊</strong>まで。敵を味方2隊以上で隣接包囲すると<strong>側面挟撃（命中+12）</strong>が発生します。
+          </p>
+        </section>
+
+        <section class="manual-sec">
+          <h3>三、地形効果・野戦築城・前進兵站所</h3>
+          <div class="table-scroll">
+            <table class="manual-table">
+              <thead>
+                <tr>
+                  <th>地形</th>
+                  <th>防御</th>
+                  <th>移動</th>
+                  <th>特殊効果・戦術メモ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>平地</strong></td><td>+0</td><td>1</td><td>標準地形。</td></tr>
+                <tr><td><strong>街道</strong></td><td>+2</td><td>1</td><td>連絡線・小荷駄の優先幹線。豪雨時でも移動コスト増を受けない。</td></tr>
+                <tr><td><strong>▲ 高台</strong></td><td><strong>+18</strong></td><td>2</td><td>砲兵・防衛の要衝。高台→平地への攻撃+10、平地→高台への近接攻撃-10。</td></tr>
+                <tr><td><strong>雑木林</strong></td><td>+10</td><td>2</td><td><strong>視界遮蔽（隠蔽）</strong>：林内の敵は<strong>距離1まで近づかないと発見できない</strong>。奇襲向き。</td></tr>
+                <tr><td><strong>═ 橋梁 ═</strong></td><td>+10</td><td>1</td><td>河川を渡る幹線要衝。街道扱い。</td></tr>
+                <tr><td><strong>浅瀬湿地</strong></td><td>+4</td><td>2</td><td><strong>砲兵進入不可</strong>。騎兵・歩兵の渡河迂回ルート（長崎伝習所はコスト1）。</td></tr>
+                <tr><td><strong>兵站拠点（輜重庫）</strong></td><td>+15</td><td>1</td><td>小荷駄の発進点。敵に侵入され1刻維持されると敗北。</td></tr>
+                <tr><td><strong>⚑ 前進兵站所（決勝）</strong></td><td>+12</td><td>1</td><td>66ヘックス決勝の中盤要衝。確保中は<strong>小荷駄がここから発進・帰還</strong>し補給距離が激減する。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small-note" style="margin-top:6px;">
+            ※<strong>🛡 野戦築城（2回戦〜解禁）</strong>：初期布陣フェーズで1刻以上余裕をもって着陣・待機した部隊へ<strong>防御+10</strong>（そのマスから移動すると解除）。ヘッダーの <code>⬡ 地形補正</code> をONにすると盤面上で確認できます。
+          </p>
+        </section>
+
+        <section class="manual-sec">
+          <h3>四、連絡線（LoC）・二軸兵站・天候札・秘匿ダイス</h3>
+          <ul>
+            <li><strong>連絡線と遅延</strong>：移動本営⇔前線翼の距離・街道接続により早馬電文の遅延（0〜2刻）が決まります。<strong>敵騎兵のZOCで経路が完全分断されると連絡線遮断（伝令討死）</strong>となり、電文が届かず消滅します（歩兵・砲兵ZOCは迂回コスト増のみ）。</li>
+            <li><strong>非常信号「🔥 狼煙」</strong>（本営モード・1試合2回）：連絡線遮断を完全に無視して1語を即刻（遅延0）両翼へ伝達します。決勝では敵総大将も狼煙を上げてきます。</li>
+            <li><strong>二軸兵站（弾薬・兵糧）</strong>：交戦で弾薬消費（歩/騎-12・砲-18）、毎刻維持で兵糧-11。<strong>弾薬0で火力半減＆命中-25</strong>、<strong>兵糧0で移動力-1＆毎刻兵力-8消耗＆先攻-15</strong>。</li>
+            <li><strong>審判長の天候札＆薄暮</strong>：<strong>🌫️ 濃霧</strong>（視界-1・砲兵射程-1・射撃-5）／<strong>🌧️ 豪雨</strong>（街道外移動コスト+1・射撃-15）／<strong>💨 強風</strong>（遠距離-10・<strong>伝令遅延+1刻</strong>）／<strong>🌇 薄暮</strong>（決勝第10刻〜全隊視界-1）。</li>
+            <li><strong>審判団の秘匿ダイス</strong>：毎刻、全生存部隊へ裏で1d100を振り先攻後攻と威力を裁定（<strong>99〜100＝大成功、1〜2＝大失敗</strong>）。出目の全貌は終戦後の放送リプレイでのみ公開されます。</li>
+          </ul>
+        </section>
+
+        <section class="manual-sec">
+          <h3>五、2つの担当防音隔室（本営 vs 前線・侍大将）</h3>
+          <ul>
+            <li><strong>⚑ 本営・総大将モード</strong>：移動本営の周囲のみ直視し、前線は遅延報告で把握。右翼（楓）・左翼（鉄平）へ40文字電文を送り、算助へ小荷駄派遣を指示して全体を制御します。</li>
+            <li><strong>🐎💣 前線・侍大将モード</strong>：担当翼の周囲2〜3マスのみ視認。綾音総大将からの遅延電文に対し、<strong>青枠＝裁量権内（命令遵守・徳+1）</strong>、<strong>オレンジ枠＝命令逸脱（⚡独断専行）</strong>を盤面タップで選択。免責なし独断は基本徳-3ですが、自翼で敵撃破・小荷駄襲撃を決めれば<strong>徳+9</strong>、大損害(-45以上)で<strong>徳-8</strong>。<code>【了解】</code> や <code>【小荷駄求】</code><code>【攻撃許可求】</code> の40文字返電で本営と連携します。</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 武芸祭・3試合トーナメント表 ＆ 事前ブリーフィング（作戦会議）モーダル -->
+  <div id="modal-tournament" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="トーナメント表・事前作戦会議">
+    <div class="modal-card tournament-modal-card">
+      <div class="modal-head">
+        <h2>🏆 武芸祭・選抜兵棋演習 トーナメント ＆ 事前作戦会議</h2>
+        <div class="tour-head-actions">
+          <button id="btn-tour-reroll" class="btn-ghost" title="新しいトーナメント山組を抽選し直す">🎲 新規大会を抽選</button>
+          <button id="btn-close-tournament" class="btn-ghost">✕ 閉じる</button>
+        </div>
+      </div>
+
+      <div class="tour-beginner-nav">🔰 初めての方へ：まずは1回戦（練習試合・全8刻・晴天）を「本営・総大将」で遊んでみよう！</div>
+
+      <!-- 優勝表彰バナー（決勝勝利時のみ表示） -->
+      <div id="tour-champion-banner" class="champion-banner hidden"></div>
+
+      <!-- 3試合トーナメント山組 -->
+      <div id="tour-bracket" class="tour-bracket"></div>
+
+      <!-- 別山戦評（スカウティング・2回戦以降表示） -->
+      <div id="tour-scout-box" class="tour-scout-box hidden"></div>
+
+      <!-- 次戦の相手校・マップ＆部室ブリーフィング -->
+      <div class="tour-briefing-grid">
+        <div class="tour-match-card">
+          <div class="tour-rival-head">
+            <div id="tour-rival-portrait"></div>
+            <div>
+              <div id="tour-match-badge" class="tour-match-badge">第一回戦</div>
+              <h3 id="tour-match-title">vs 相模原公立高等予備学校</h3>
+            </div>
+          </div>
+          <div id="tour-match-map" class="tour-match-meta"></div>
+          <div id="tour-match-trait" class="tour-trait-box"></div>
+          <div id="tour-match-rules" class="tour-rules-box"></div>
+        </div>
+        <div class="tour-staff-briefing">
+          <div class="card-title"><span>💬 部室・事前ブリーフィング（仲間たちの分析）</span></div>
+          <div id="tour-briefing-lines" class="tour-briefing-lines"></div>
+        </div>
+      </div>
+
+      <!-- 事前作戦準備（2回戦〜解禁：編成・兵力傾斜配分・事前訓令） -->
+      <div id="tour-prep-section" class="tour-prep-section">
+        <div class="card-title">
+          <span>⚙️ 事前作戦準備（編成・兵力配分・訓令）</span>
+          <span id="tour-prep-lock-note" class="hint-mini"></span>
+        </div>
+        <div class="tour-prep-grid">
+          <label class="prep-field">
+            <span>兵科編成プリセット</span>
+            <select id="prep-formation"></select>
+            <small id="prep-formation-desc" class="prep-desc"></small>
+          </label>
+          <label class="prep-field">
+            <span>兵力傾斜配分</span>
+            <select id="prep-split"></select>
+            <small id="prep-split-desc" class="prep-desc"></small>
+          </label>
+          <label class="prep-field">
+            <span>前線への事前訓令</span>
+            <select id="prep-standing"></select>
+            <small id="prep-standing-desc" class="prep-desc"></small>
+          </label>
+        </div>
+      </div>
+
+      <!-- 担当防音隔室（ロール）3カード選択 -->
+      <div class="tour-role-section">
+        <div class="card-title">
+          <span>🏛 この試合で次郎が就く防音隔室（毎試合変更可能）</span>
+          <span class="hint-mini">カードを選んで出陣</span>
+        </div>
+        <div id="role-cards-grid" class="role-cards-grid"></div>
+      </div>
+
+      <!-- デバッグ用：任意ラウンド・相手・マップ直接テストバー -->
+      <div id="tour-debug-override" class="tour-debug-override hidden">
+        <span class="debug-tag">DEBUG テスト出陣</span>
+        <select id="dbg-tour-round">
+          <option value="1">1回戦（練習・8刻）</option>
+          <option value="2">2回戦（準決勝・10刻）</option>
+          <option value="3">3回戦（決勝・12刻・66hex）</option>
+        </select>
+        <select id="dbg-tour-school"></select>
+        <select id="dbg-tour-map"></select>
+        <button id="btn-dbg-apply-match" class="btn-sub">この組合せを反映</button>
+      </div>
+
+      <div class="tour-footer">
+        <button id="btn-tour-start-match" class="btn-primary tour-start-btn">⚔ この作戦で防音隔室へ入る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 終戦の儀（中央電子沙盤前・両軍拝礼）1枚カットイン -->
+  <div id="modal-ceremony" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="終戦の儀・両軍拝礼">
+    <div class="weather-card-modal ceremony-modal">
+      <div class="weather-card-badge">競技規定 第七条｜終戦の儀・中央電子沙盤前</div>
+      <div class="ceremony-portraits-row">
+        <div id="ceremony-rival-portrait"></div>
+      </div>
+      <h2 id="ceremony-title" class="weather-card-title">終戦 ── 両軍、拝礼</h2>
+      <p id="ceremony-summary" class="weather-card-desc"></p>
+      <div id="ceremony-rival-quote" class="ceremony-quote"></div>
+      <div class="ceremony-actions">
+        <button id="btn-ceremony-replay" class="btn-broadcast">📺 地方放送リプレイで答え合わせ</button>
+        <button id="btn-ceremony-next" class="btn-primary">🏆 トーナメントロビーへ</button>
+        <button id="btn-ceremony-share" class="btn-sub">🐦 Xで戦績＆連歌をシェア</button>
+        <button id="btn-close-ceremony" class="btn-ghost">防音隔室へ戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📜 武芸祭・大会戦績帳 ＆ 名門校図鑑モーダル -->
+  <div id="modal-records" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="大会戦績帳・全国名門校図鑑">
+    <div class="modal-card tournament-modal-card">
+      <div class="modal-head">
+        <h2>📜 武芸祭・大会戦績帳 ＆ 全国名門校図鑑</h2>
+        <div class="tour-head-actions">
+          <button id="btn-open-archive" class="btn-sub hidden">📚 完走特典アーカイブ</button>
+          <button id="btn-close-records" class="btn-ghost">✕ 閉じる</button>
+        </div>
+      </div>
+      <div id="records-summary" class="records-summary"></div>
+      <div class="card-title" style="margin-top:12px;"><span>🏛 対戦済み・全国名門校図鑑（全7校）</span></div>
+      <div id="records-school-grid" class="records-school-grid"></div>
+    </div>
+  </div>
+
+  <!-- 📚 完走特典アーカイブモーダル（遅延ロード） -->
+  <div id="modal-archive" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="完走特典アーカイブ">
+    <div class="modal-card tournament-modal-card">
+      <div class="modal-head">
+        <h2>📚 完走特典アーカイブ ── 横浜地方放送資料・名門校詳録</h2>
+        <button id="btn-close-archive" class="btn-ghost">✕ 閉じる</button>
+      </div>
+      <div id="archive-body" class="manual-body"></div>
+    </div>
+  </div>
+
+  <!-- 🔊 音声設定モーダル（BGM / SE 個別切替＆音量） -->
+  <div id="modal-audio" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="音声・BGM設定">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="modal-head">
+        <h2>🔊 音声・BGM設定</h2>
+        <button id="btn-close-audio" class="btn-ghost">✕ 閉じる</button>
+      </div>
+      <div class="audio-settings-body">
+        <label class="audio-row">
+          <span>全体サウンド（ミュート切替）</span>
+          <input type="checkbox" id="chk-audio-master" checked />
+        </label>
+        <label class="audio-row">
+          <span>📺 放送リプレイ BGM</span>
+          <input type="checkbox" id="chk-audio-bgm" checked />
+        </label>
+        <label class="audio-row">
+          <span>📨 防音隔室・打電・戦闘 SE</span>
+          <input type="checkbox" id="chk-audio-se" checked />
+        </label>
+        <label class="audio-row">
+          <span>音量（<span id="audio-vol-val">78%</span>）</span>
+          <input type="range" id="range-audio-vol" min="0" max="100" value="78" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 審判長・天候札宣言カットイン（防音隔室・全会場共通アナウンス） -->
+  <div id="modal-weather-card" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="審判長・場内共通放送">
+    <div class="weather-card-modal">
+      <div class="weather-card-badge">競技規定 第六条｜審判長 場内共通放送</div>
+      <div id="weather-card-icon" class="weather-card-icon">🌫️</div>
+      <h2 id="weather-card-title" class="weather-card-title">これより天候を『濃霧』とする！</h2>
+      <p id="weather-card-desc" class="weather-card-desc"></p>
+      <p class="weather-card-note">※全防音隔室（本営・右翼・左翼・白軍）へ同時通達されました</p>
+      <button id="btn-close-weather-card" class="btn-primary">承知（軍議を再開する）</button>
+    </div>
+  </div>
+
+  <script src="js/utils.js?v=20261228rc1"></script>
+  <script src="js/hex.js?v=20261228rc1"></script>
+  <script src="js/config.js?v=20261228rc1"></script>
+  <script src="js/maps.js?v=20261228rc1"></script>
+  <script src="js/data.js?v=20261228rc1"></script>
+  <script src="js/tournament.js?v=20261228rc1"></script>
+  <script src="js/portraits.js?v=20261228rc1"></script>
+  <script src="js/combat.js?v=20261228rc1"></script>
+  <script src="js/audio.js?v=20261228rc1"></script>
+  <script src="js/storage.js?v=20261228rc1"></script>
+  <script src="js/online.js?v=20261228rc1"></script>
+  <script src="js/arbiter.js?v=20261228rc1"></script>
+  <script src="js/logistics.js?v=20261228rc1"></script>
+  <script src="js/views.js?v=20261228rc1"></script>
+  <script src="js/state.js?v=20261228rc1"></script>
+  <script src="js/replay.js?v=20261228rc1"></script>
+  <script src="js/render.js?v=20261228rc1"></script>
+  <script src="js/ui.js?v=20261228rc1"></script>
+  <script src="js/modals.js?v=20261228rc1"></script>
+  <script src="js/main.js?v=20261228rc1"></script>
+</body>
+</html>
