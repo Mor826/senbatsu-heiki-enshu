@@ -18,7 +18,7 @@ window.Senbatsu.Archive = (function () {
     const mv = loadMultiverse();
     const hasGungitaku = Boolean(mv.gungitaku && (mv.gungitaku.cleared || mv.gungitaku.won));
     const hasTaisei = Boolean(mv.taisei && mv.taisei.cleared);
-    const hasLab = Boolean(mv.labscale && mv.labscale.cleared);
+    const hasLab = Boolean((mv.labScale && mv.labScale.cleared) || (mv.labscale && mv.labscale.cleared));
 
     const mvNotes = [];
     if (hasGungitaku) {
