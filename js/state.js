@@ -781,9 +781,12 @@ window.Senbatsu.State = (function () {
       }
     }
 
-    // 11. 毎刻の兵糧消費（日新館など校風ボーナス反映）
+    // 11. 毎刻の兵糧消費（日新館など校風ボーナス反映＋本営は拠点隣接で自動回復／連絡線接続時は消費軽減）
+    const redAliveForSupply = state.truth.redUnits.filter((x) => x.strength > 0 && !x.routed);
+    const whiteAliveForSupply = state.truth.whiteUnits.filter((x) => x.strength > 0 && !x.routed);
     for (const u of [...state.truth.redUnits, ...state.truth.whiteUnits]) {
       if (u.strength <= 0) continue;
+      let foodDrain = u.side === 'white' && whiteBonuses.foodSave ? Math.max(5, 11 - whiteBonuses.foodSave) : 11;
       if (u.isHQ) {
         const ownedDepots = Logistics.getOwnedDepots(state, u.side);
         if (ownedDepots.some((dep) => Hex.distance(u.hex, dep) <= 1)) {
@@ -791,8 +794,16 @@ window.Senbatsu.State = (function () {
           u.ammo = Utils.clamp(u.ammo + 15, 0, 100);
           continue;
         }
+        // 距離2以上の親征中でも、自軍輜重拠点との連絡線が通じていれば兵糧消費を半減（孤立時のみ通常消費）
+        const allies = u.side === 'red' ? redAliveForSupply : whiteAliveForSupply;
+        const enemies = u.side === 'red' ? whiteAliveForSupply : redAliveForSupply;
+        const hqHasLoc = ownedDepots.some(
+          (dep) => Hex.findLineOfCommunication(dep, u.hex, Data.HEX_MAP, enemies, allies, { weather }).connected
+        );
+        if (hqHasLoc) {
+          foodDrain = Math.min(foodDrain, 5);
+        }
       }
-      const foodDrain = u.side === 'white' && whiteBonuses.foodSave ? Math.max(5, 11 - whiteBonuses.foodSave) : 11;
       u.food = Math.max(0, u.food - foodDrain);
       if (u.food === 0) u.strength = Math.max(0, u.strength - 8);
     }

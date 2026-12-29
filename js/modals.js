@@ -3,7 +3,7 @@ window.Senbatsu = window.Senbatsu || {};
 
 window.Senbatsu.Modals = (function () {
   const { Audio, Config, Data, Maps, Portraits, Storage, Tournament, Utils } = window.Senbatsu;
-  const CACHE_BUST = '20261229v101';
+  const CACHE_BUST = '20261229v102';
 
   async function copyTextWithFallback(text) {
     try {

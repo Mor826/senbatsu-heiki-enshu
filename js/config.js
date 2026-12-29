@@ -2,7 +2,7 @@
 window.Senbatsu = window.Senbatsu || {};
 
 window.Senbatsu.Config = {
-  VERSION: '1.0.1',
+  VERSION: '1.0.2',
   MAX_TURNS: 10,
   MAX_TELEGRAM_LEN: 40,
   MAX_FLARES: 2,
@@ -156,11 +156,13 @@ window.Senbatsu.Config = {
 
   // 40文字早馬電文用「軍用略号チップ」（本営モード用）
   TELEGRAM_CHIPS: [
-    { text: '【急進】', hint: '目標へ全力前進・攻撃' },
+    { text: '【攻勢】', hint: '目標へ全力前進・攻勢' },
     { text: '【死守】', hint: '現在地・目標地点を固守' },
-    { text: '【迂回】', hint: '騎兵で側面・敵連絡線へ' },
+    { text: '【迂回】', hint: '騎兵で側面・敵後方へ回り込む' },
+    { text: '【敵兵站断】', hint: '敵の連絡線・小荷駄・前進兵站所を遮断' },
+    { text: '【敵本営】', hint: '敵本営・敵輜重方向を目標に指定' },
     { text: '【砲撃】', hint: '砲兵の火力支援を要請' },
-    { text: '【連絡線】', hint: '敵騎兵排除・補給路確保' },
+    { text: '【連絡線】', hint: '味方連絡線の確保・敵騎兵排除' },
     { text: '【退避】', hint: '無理せず後退・再編' },
     { text: '【独断許】', hint: '現地判断での独断専行を許可' },
     { text: '糧乏待', hint: '小荷駄向かう、持久せよ' }

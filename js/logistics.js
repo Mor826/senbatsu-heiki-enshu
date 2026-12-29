@@ -190,6 +190,7 @@ window.Senbatsu.Logistics = (function () {
       if (c.status === 'idle') {
         c.hex = activeDepot;
         c.estimatedHex = activeDepot;
+        c.suppliedHqThisTrip = false;
         continue;
       }
 
@@ -213,6 +214,7 @@ window.Senbatsu.Logistics = (function () {
       const steps = Math.min(2, Math.max(0, path.length - 1));
       let ambushedBy = null;
 
+      const myHq = allies.find((a) => a.isHQ);
       for (let i = 1; i <= steps; i++) {
         c.hex = path[i];
         const allyGuard = allies.some((a) => a.hex === c.hex);
@@ -223,6 +225,19 @@ window.Senbatsu.Logistics = (function () {
           if (raider) {
             ambushedBy = raider;
             break;
+          }
+        }
+        // 小荷駄が自軍本営のマスまたは隣接1マスを通過したら、ついでに本営へも補給（1往復1回）
+        if (myHq && !c.suppliedHqThisTrip && Hex.distance(c.hex, myHq.hex) <= 1 && (myHq.food < 95 || myHq.ammo < 95)) {
+          myHq.food = Utils.clamp(myHq.food + 35, 0, 100);
+          myHq.ammo = Utils.clamp(myHq.ammo + 30, 0, 100);
+          c.suppliedHqThisTrip = true;
+          if (c.side === 'red' && state.role === 'hq') {
+            roomLogs.push({
+              turn: state.turn,
+              speaker: 'kuroki',
+              text: `${c.label}が本営（${myHq.hex}）付近を通過した際、ついでに本営へ兵糧+35・弾薬+30を補充したぞ。`
+            });
           }
         }
       }
@@ -272,6 +287,7 @@ window.Senbatsu.Logistics = (function () {
         c.status = 'idle';
         c.targetWing = null;
         c.etaTurn = 0;
+        c.suppliedHqThisTrip = false;
       }
     }
   }

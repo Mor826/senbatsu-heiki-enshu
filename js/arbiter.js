@@ -17,12 +17,12 @@ window.Senbatsu.Arbiter = (function () {
       if (c.shortLabel && c.shortLabel.length >= 2 && raw.includes(c.shortLabel)) return c.id;
     }
 
-    // 2. 汎用戦術呼称をアクティブマップの要衝座標へ動的解決
+    // 2. 汎用戦術呼称をアクティブマップの要衝座標へ動的解決（「敵本営」「白本営」等を必ず味方本陣より先に判定）
     const dynamicRules = [
-      { re: /(敵前進|白前進|敵中継)/, hex: Data.WHITE_FORWARD_DEPOT || kh.eastHill },
-      { re: /(自軍前進|紅前進|前進兵站|味方中継)/, hex: Data.RED_FORWARD_DEPOT || kh.center },
-      { re: /(敵輜重|白軍輜重|敵本陣|敵拠点)/, hex: Data.WHITE_DEPOT_HEX || 'I3' },
-      { re: /(自軍輜重|紅軍輜重|本陣|本営|拠点)/, hex: Data.RED_DEPOT_HEX || 'A3' },
+      { re: /(敵前進|白前進|敵中継|白中継)/, hex: Data.WHITE_FORWARD_DEPOT || kh.eastHill },
+      { re: /(自軍前進|紅前進|前進兵站|味方中継|紅中継)/, hex: Data.RED_FORWARD_DEPOT || kh.center },
+      { re: /(敵の?輜重|白軍?の?輜重|敵の?本陣|敵の?本営|白軍?の?本陣|白軍?の?本営|敵の?拠点|敵旗本)/, hex: Data.WHITE_DEPOT_HEX || 'I3' },
+      { re: /(自軍の?輜重|紅軍?の?輜重|自軍の?本陣|味方の?本陣|自軍の?本営|味方の?本営|本陣|本営|拠点)/, hex: Data.RED_DEPOT_HEX || 'A3' },
       { re: /(北の?石?橋|北橋|北街道|北ルート|北の?干潟)/, hex: kh.northBridge },
       { re: /(南の?木?橋|南橋|南街道|南ルート|南の?峠)/, hex: kh.southBridge },
       { re: /(西高台|北高台|台場|左高台)/, hex: kh.northHill },
@@ -52,12 +52,13 @@ window.Senbatsu.Arbiter = (function () {
 
     let posture = 'hold';
     // 1. 明示的な略号チップを最優先で解釈
-    if (/【急進】/.test(raw)) posture = 'advance';
-    else if (/【迂回】/.test(raw)) posture = 'raid';
+    if (/【(攻勢|急進)】/.test(raw)) posture = 'advance';
+    else if (/【(迂回|敵兵站断|敵補給断)】/.test(raw)) posture = 'raid';
     else if (/【死守】/.test(raw)) posture = 'defend';
     else if (/【砲撃】/.test(raw)) posture = 'artillery';
-    else if (/【連絡線】/.test(raw)) posture = /(敵|切|断)/.test(raw) ? 'raid' : 'rescue';
+    else if (/【連絡線】/.test(raw)) posture = /(敵|白|切|断|狙|襲|攻|叩)/.test(raw) ? 'raid' : 'rescue';
     else if (/【退避】/.test(raw)) posture = 'retreat';
+    else if (/【敵本営】/.test(raw)) posture = 'advance';
     // 2. 自由記述キーワード（「敵連絡線」「切断」はraid、「確保」はdefend/advanceへ正しく分類）
     else if (/(敵の?連絡線|切断|迂回|側面|裏|小荷駄|奇襲|斬り込)/.test(raw)) posture = 'raid';
     else if (/(急進|前進|攻|突撃|奪|突破|押)/.test(raw)) posture = 'advance';
@@ -377,7 +378,15 @@ window.Senbatsu.Arbiter = (function () {
           goal = kh.northBridge;
           preferDefense = true;
         } else if (doctrine === 'center_push') {
-          goal = state.turn <= 3 ? kh.northBridge : kh.center;
+          const nearE = Combat.findNearestEnemy(u.hex, spottedRedUnits);
+          if (state.turn <= 3) {
+            goal = kh.northBridge;
+          } else if (u.hex === kh.center && nearE && Hex.distance(u.hex, nearE.hex) <= 3) {
+            // 中央要衝確保後に敵が近距離なら砲撃の的になり続けず押し出す
+            goal = nearE.hex;
+          } else {
+            goal = kh.center;
+          }
         } else {
           goal = kh.northBridge;
           preferDefense = state.turn >= 6;
@@ -393,7 +402,16 @@ window.Senbatsu.Arbiter = (function () {
           goal = mapDef.defaultDeploy.white.south;
           preferDefense = true;
         } else if (doctrine === 'center_push') {
-          goal = kh.center;
+          const nearE = Combat.findNearestEnemy(u.hex, spottedRedUnits);
+          const centerAlreadyHeld = whiteAlive.some((a) => a.id !== u.id && a.hex === kh.center);
+          if (centerAlreadyHeld && nearE && Hex.distance(u.hex, nearE.hex) <= 3) {
+            // 既に僚隊が中央要衝を抑えているなら2隊スタック棒立ちを避け側面・敵陣へ押し出す
+            goal = nearE.hex;
+          } else if (centerAlreadyHeld && state.turn >= 5) {
+            goal = Data.RED_FORWARD_DEPOT || kh.southBridge;
+          } else {
+            goal = kh.center;
+          }
         } else {
           goal = kh.southBridge;
         }

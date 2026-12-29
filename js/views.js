@@ -24,7 +24,7 @@ window.Senbatsu.Views = (function () {
     const whiteMax = white.reduce((s, u) => s + u.maxStrength, 0);
 
     let score = 50;
-    score += ((redStr / redMax) - (whiteStr / whiteMax)) * 55;
+    score += ((redStr / redMax) - (whiteStr / whiteMax)) * 60;
 
     // マップ固有の要衝（keyPoint / strategicBonus）＋両軍輜重庫（敵輜重庫への侵入のみ加点）＋前進兵站所を動的に評価
     for (const cell of Object.values(Data.HEX_MAP)) {
@@ -59,7 +59,7 @@ window.Senbatsu.Views = (function () {
       if (!alive.length) return 0;
       return alive.reduce((s, u) => s + (u.ammo + u.food) / 2, 0) / alive.length;
     };
-    score += ((avgSupply(red) - avgSupply(white)) / 100) * 14;
+    score += ((avgSupply(red) - avgSupply(white)) / 100) * 9;
 
     if (!state.truth.wings.right.locConnected) score -= 5;
     if (!state.truth.wings.left.locConnected) score -= 5;
